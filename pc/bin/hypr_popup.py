@@ -209,6 +209,9 @@ class Resident:
                 f"dispatch movewindowpixel exact {gx} {gy},address:{a}"]
         if self.focus:
             cmds.append(f"dispatch focuswindow address:{a}")
+            if self.place == "mouse":
+                # фокус переносит курсор в центр окна — вернуть его на место (он и так внутри окна)
+                cmds.append(f"dispatch movecursor {int(cx)} {int(cy)}")
         hypr("--batch", " ; ".join(cmds))
         self.visible = True
         if self.panel:

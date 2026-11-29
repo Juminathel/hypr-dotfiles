@@ -44,6 +44,9 @@ def dsp(cmd):
         ws, w = _split_window(arg)
         follow = ", follow = false" if name.endswith("silent") else ""
         return f"hl.dsp.window.move({{workspace = {q(ws)}{follow}{_win(w)}}})"
+    if name == "movecursor":
+        x, y = arg.split()
+        return f"hl.dsp.cursor.move({{x = {x}, y = {y}}})"
     if name == "closewindow":
         return f"hl.dsp.window.close({{window = {q(arg)}}})" if arg else "hl.dsp.window.close()"
     if name == "alterzorder":
