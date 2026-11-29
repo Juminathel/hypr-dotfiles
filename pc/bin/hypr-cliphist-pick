@@ -279,7 +279,7 @@ def main():
     if daemon:
         # постоянный процесс (hypr_popup.py): при каждом показе — свежая история
         from hypr_popup import Resident
-        Resident(win, kind="cliphist", app_id=APP_ID, place="center", on_show=populate).start()
+        Resident(win, kind="cliphist", app_id=APP_ID, place="mouse", on_show=populate).start()
     else:
         win.show_all()
         populate()

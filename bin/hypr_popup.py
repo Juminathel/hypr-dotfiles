@@ -65,7 +65,9 @@ class Resident:
     def __init__(self, win, kind, app_id, place="cursor", panel=False, focus=True,
                  on_show=None, on_hide=None):
         self.win, self.kind, self.app_id = win, kind, app_id
-        self.place = place          # cursor — под курсором у панели; top — сверху по центру; center
+        # cursor — под курсором у панели; mouse — у самого курсора (с той стороны, где хватает
+        # места); top — сверху по центру; center
+        self.place = place
         self.panel = panel          # окно значка панели: пишет PANEL_STATE для hypr-popup-dismiss
         self.on_show, self.on_hide = on_show, on_hide
         # focus=False — не забирать фокус у активного окна и не переносить к себе курсор
@@ -171,7 +173,7 @@ class Resident:
             cx, cy = (float(v) for v in hypr("cursorpos").split(","))
         except (json.JSONDecodeError, ValueError):
             return
-        if self.place == "cursor":
+        if self.place in ("cursor", "mouse"):
             m = next((m for m in mons if m["x"] <= cx < m["x"] + m["width"] / m["scale"]
                       and m["y"] <= cy < m["y"] + m["height"] / m["scale"]), None)
         else:
@@ -182,6 +184,17 @@ class Resident:
         if self.place == "cursor":
             x = min(max(8, cx - m["x"] - w / 2), mw - w - 8)   # значок — над серединой окна
             y = m["reserved"][1] + 6                           # сразу под панелью
+        elif self.place == "mouse":
+            # Угол окна у курсора; не влезает справа/снизу — окно уходит влево/вверх от него,
+            # в конце прижимаем к краям рабочей области (без панели). Курсор оказывается чуть
+            # внутри окна — follow_mouse не уведёт фокус обратно.
+            rl, rt, rr, rb = m["reserved"]
+            left, top, right, bottom = rl + 8, rt + 8, mw - rr - 8, mh - rb - 8
+            px, py, off = cx - m["x"], cy - m["y"], 12
+            x = px - off if px - off + w <= right else px + off - w
+            y = py - off if py - off + h <= bottom else py + off - h
+            x = min(max(left, x), right - w)
+            y = min(max(top, y), bottom - h)
         elif self.place == "top":
             x, y = (mw - w) / 2, mh * 0.12
         else:
