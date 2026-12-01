@@ -11,7 +11,6 @@
 Миниатюры лежат в ~/.cache/cliphist-thumbs/<id>.png, их делаем один раз для каждой
 записи и удаляем, когда запись уходит из истории.
 """
-import io
 import json
 import os
 import re
@@ -76,13 +75,25 @@ def toggle_off():
 def make_thumb(dst, data=None, path=None):
     if os.path.exists(dst):
         return True
-    from PIL import Image
+    # GdkPixbuf, а не Pillow: он уже есть вместе с GTK, лишний пакет не нужен
     try:
-        im = Image.open(io.BytesIO(data) if data is not None else path)
-        im.thumbnail(THUMB_MAX)
-        if im.mode not in ("RGB", "RGBA"):
-            im = im.convert("RGBA")
-        im.save(dst + ".tmp", "PNG")
+        import gi
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import GdkPixbuf
+        if data is not None:
+            loader = GdkPixbuf.PixbufLoader()
+            loader.write(data)
+            loader.close()
+            pb = loader.get_pixbuf()
+        else:
+            pb = GdkPixbuf.Pixbuf.new_from_file(path)
+        pb = pb.apply_embedded_orientation() or pb
+        w, h = pb.get_width(), pb.get_height()
+        k = min(1.0, THUMB_MAX[0] / w, THUMB_MAX[1] / h)
+        if k < 1.0:
+            pb = pb.scale_simple(max(1, round(w * k)), max(1, round(h * k)),
+                                 GdkPixbuf.InterpType.BILINEAR)
+        pb.savev(dst + ".tmp", "png", [], [])
         os.replace(dst + ".tmp", dst)
         return True
     except Exception:
