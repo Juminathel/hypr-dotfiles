@@ -191,10 +191,11 @@ PanelWindow {
             readonly property string state: Sys.batCap <= 12 ? "critical" : Sys.batCap <= 25 ? "warning"
                                           : Sys.batCap <= 50 ? "half" : ""
             readonly property bool alarm: state === "critical" && !charging && !plugged
-            readonly property string icon: ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
-                                           [Math.max(0, Math.min(9, Math.floor(Sys.batCap / 10)))]
-            text: charging ? "󰂄" : plugged ? "󰚥"
-                : icon + ((state === "warning" || state === "critical") ? " " + Sys.batCap + "%" : "")
+            // 0..9 по уровню; при зарядке — тот же уровень с молнией
+            readonly property int level: Math.max(0, Math.min(9, Math.floor(Sys.batCap / 10)))
+            readonly property string icon: (charging ? "󰢜󰂆󰂇󰂈󰢝󰂉󰢞󰂊󰂋󰂅" : "󰁺󰁻󰁼󰁽󰁾󰁿󰂀󰂁󰂂󰁹").slice(level * 2, level * 2 + 2)
+            text: icon + ((state === "warning" || state === "critical") && !charging && !plugged ? " " + Sys.batCap + "%" : "")
+            fontFamily: Theme.iconFont
             fontSize: 17
             property bool blink: false
             color: (charging || plugged) ? Theme.green
