@@ -223,15 +223,21 @@ hypr-profile default      # вернуть своё
 | Super+D | fuzzel | лаунчер caelestia |
 | Super+Escape | hypr-power | меню выключения caelestia |
 
-Конфиг caelestia — `~/.config/caelestia/shell.json`; при первом переключении туда пишется
-`wallpaperEnabled: false`, чтобы остались живые обои (waywallen).
+При первом переключении пишутся `~/.config/caelestia/shell.json` и `cli.json` (если их ещё нет),
+чтобы caelestia не дублировала и не ломала то, что уже есть:
+- свои обои не рисует — остаются живые (waywallen);
+- свой таймер бездействия выключен (у неё: блокировка через 3 мин, экран 5, сон с гибернацией 10) —
+  блокирует и гасит экран hypridle + hyprlock, как в своём профиле;
+- программы — Dolphin и pavucontrol (у неё по умолчанию thunar и pwvucontrol);
+- caelestia-cli при смене цветовой схемы не переписывает fuzzel.ini, gtk.css, htoprc, цвета терминалов
+  и т.п. — цвета меняются только в самой оболочке.
 
-Установка caelestia (AUR, нужен paru или yay):
+Установка — на своём quickshell, без замены на `quickshell-git` (AUR-помощник не нужен):
 ```
-paru -S caelestia-shell caelestia-cli
+bash pc/tools/caelestia-install.sh
 ```
-Она тянет `quickshell-git` вместо `quickshell` — своя панель на нём тоже работает, но перед этим
-есть снимок snapper (`snapper list`), откатиться можно.
+Скрипт собирает из AUR caelestia-shell, caelestia-cli и их AUR-зависимости, а в PKGBUILD оболочки
+меняет зависимость `quickshell-git` на `quickshell`.
 
 ## Нехватка памяти (earlyoom)
 

@@ -23,7 +23,7 @@ has_caelestia() {
 if [ $# -eq 0 ]; then
     echo "профиль: $current"
     printf 'есть: default'; has_caelestia && printf ', caelestia'; echo
-    has_caelestia || echo "caelestia не установлена: paru -S caelestia-shell caelestia-cli"
+    has_caelestia || echo "caelestia не установлена: bash ~/hypr-dotfiles-main/pc/tools/caelestia-install.sh"
     exit 0
 fi
 
@@ -31,11 +31,38 @@ new=$1
 case $new in
     default) ;;
     caelestia)
-        has_caelestia || { echo "caelestia не установлена: paru -S caelestia-shell caelestia-cli" >&2; exit 1; }
-        # живые обои (waywallen) остаются: свои обои caelestia по умолчанию не рисует
+        has_caelestia || { echo "caelestia не установлена: bash ~/hypr-dotfiles-main/pc/tools/caelestia-install.sh" >&2; exit 1; }
+        # первый запуск — свой shell.json, чтобы caelestia не дублировала то, что уже есть:
+        #  - обои не рисует: остаются живые (waywallen);
+        #  - бездействие не трогает: блокировка/гашение экрана — hypridle + hyprlock, как в своём
+        #    профиле (у caelestia по умолчанию свой таймер: блокировка 3 мин, экран 5, а через
+        #    10 мин сон с гибернацией — а гибернации тут нет, swap только zram);
+        #  - программы: Dolphin и pavucontrol (у неё по умолчанию thunar и pwvucontrol — их нет)
         if [ ! -e "$HOME/.config/caelestia/shell.json" ]; then
             mkdir -p "$HOME/.config/caelestia"
-            printf '{\n  "background": { "wallpaperEnabled": false }\n}\n' > "$HOME/.config/caelestia/shell.json"
+            cat > "$HOME/.config/caelestia/shell.json" <<'JSON'
+{
+  "background": { "wallpaperEnabled": false },
+  "general": {
+    "idle": { "lockBeforeSleep": false, "timeouts": [] },
+    "apps": { "explorer": ["dolphin"], "audio": ["pavucontrol"] }
+  }
+}
+JSON
+        fi
+        # caelestia-cli при смене цветовой схемы переписывает чужие конфиги (fuzzel.ini, gtk.css,
+        # htoprc, cava, цвета открытых терминалов…) — выключено: цвета меняются только в самой оболочке
+        if [ ! -e "$HOME/.config/caelestia/cli.json" ]; then
+            cat > "$HOME/.config/caelestia/cli.json" <<'JSON'
+{
+  "theme": {
+    "enableTerm": false, "enableHypr": false, "enableDiscord": false, "enableSpicetify": false,
+    "enablePandora": false, "enableFuzzel": false, "enableBtop": false, "enableNvtop": false,
+    "enableHtop": false, "enableGtk": false, "enableQt": false, "enableWarp": false,
+    "enableChromium": false, "enableZed": false, "enableCava": false
+  }
+}
+JSON
         fi ;;
     *) echo "неизвестный профиль: $new (default | caelestia)" >&2; exit 1 ;;
 esac
