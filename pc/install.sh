@@ -116,12 +116,12 @@ if ! grep -qs 'config/bash/prompt.sh' "$HOME/.bashrc"; then
     say "приглашение bash подключено (~/.bashrc)"
 fi
 
-# тёмная тема, значки и курсор для GTK-программ (на Wayland они читают gsettings, а не settings.ini)
+# светлая тема, значки и курсор для GTK-программ (на Wayland они читают gsettings, а не settings.ini)
 if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface cursor-theme Furina 2>/dev/null || true
     gsettings set org.gnome.desktop.interface cursor-size 32 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface icon-theme breeze-dark 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface icon-theme breeze 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface color-scheme prefer-light 2>/dev/null || true
 fi
 
 # Firefox (Flatpak) — браузер по умолчанию; xdg-mime пишет в ~/.config/mimeapps.list,
