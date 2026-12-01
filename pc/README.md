@@ -23,7 +23,8 @@ hypr-dotfiles/
 ├── face.png              → ~/.face        аватар (SDDM)
 ├── laptop-only/          только для ноутбука (выбор GPU и т.п.), на ПК не нужно
 ├── tools/ani2xcur.py     конвертер курсоров Windows (.ani/.cur) → XCursor, им сделан Furina
-└── tools/snapper-setup.sh  снимки системы перед обновлениями (snapper + grub-btrfs), см. ниже
+├── tools/snapper-setup.sh  снимки системы перед обновлениями (snapper + grub-btrfs), см. ниже
+└── tools/earlyoom-setup.sh  защита от зависания при нехватке памяти, см. ниже
 ```
 
 ## Как в Arch принято с программами
@@ -198,6 +199,19 @@ sudo snapper undochange 12..13       # отменить изменения ме�
 Если после обновления система не грузится: в GRUB «Arch Linux snapshots» → снимок «pre»;
 загрузившись, `sudo snapper rollback` и перезагрузка. Ядро лежит в `/boot` (FAT) и в снимки не
 попадает — снимок грузится с текущим ядром. Если сломалось именно ядро, выручит запасное `linux-lts`.
+
+## Нехватка памяти (earlyoom)
+
+```
+sudo bash pc/tools/earlyoom-setup.sh
+```
+
+Когда кончаются и ОЗУ, и zram, earlyoom убивает один самый прожорливый процесс (в первую очередь вкладки
+браузера и electron), а не ждёт OOM-киллер ядра, до которого система успевает намертво зависнуть.
+Hyprland, панель и звук он не трогает. Что убито: `journalctl -u earlyoom`.
+
+systemd-oomd здесь не подходит: Hyprland запущен без uwsm, все программы в одной cgroup сессии,
+а oomd убивает cgroup целиком — то есть вместе с Hyprland.
 
 ## Грабли, на которые уже наступили (чтобы не наступать снова)
 
