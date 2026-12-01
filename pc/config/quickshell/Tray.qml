@@ -10,10 +10,14 @@ Row {
     spacing: 8
     leftPadding: visible ? 9 : 0
     rightPadding: leftPadding
-    visible: SystemTray.items.values.length > 0
+    // Дубли: Steam регистрирует значок сам (id "steam") и ещё через старый X11-трей —
+    // его xembedsniproxy переводит в обычный (id "Steam", меню хуже). Второй прячем.
+    readonly property var hidden: ["Steam"]
+    readonly property var items: SystemTray.items.values.filter(i => !hidden.includes(i.id))
+    visible: items.length > 0
 
     Repeater {
-        model: SystemTray.items
+        model: root.items
 
         delegate: MouseArea {
             id: item

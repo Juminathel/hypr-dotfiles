@@ -38,7 +38,8 @@ case $new in
         #    профиле (у caelestia по умолчанию свой таймер: блокировка 3 мин, экран 5, а через
         #    10 мин сон с гибернацией — а гибернации тут нет, swap только zram);
         #  - программы: Dolphin и pavucontrol (у неё по умолчанию thunar и pwvucontrol — их нет);
-        #  - °C и 24-часовые часы (по английской локали она выбрала бы °F и AM/PM)
+        #  - °C и 24-часовые часы (по английской локали она выбрала бы °F и AM/PM);
+        #  - в трее нет дубля Steam (второй значок — через xembedsniproxy, id "Steam")
         if [ ! -e "$HOME/.config/caelestia/shell.json" ]; then
             mkdir -p "$HOME/.config/caelestia"
             cat > "$HOME/.config/caelestia/shell.json" <<'JSON'
@@ -48,6 +49,7 @@ case $new in
     "idle": { "lockBeforeSleep": false, "timeouts": [] },
     "apps": { "explorer": ["dolphin"], "audio": ["pavucontrol"] }
   },
+  "bar": { "tray": { "hiddenIcons": ["Steam"] } },
   "services": { "weatherUnits": "Celsius", "clockFormat": "TwentyFourHour" },
   "paths": { "wallpaperDir": "~/Pictures/wallpapers" }
 }
