@@ -31,6 +31,19 @@ local function bar_choice()
     return file_exists("/usr/bin/quickshell") and "quickshell" or "waybar"
 end
 
+-- профиль оболочки (~/.config/hypr/profile, переключает ~/.local/bin/hypr-profile):
+-- default — своя панель + mako + fuzzel; caelestia — оболочка caelestia-shell
+local function profile()
+    local f = io.open(CFG .. "/profile", "r")
+    if f then
+        local c = (f:read("l") or ""):gsub("%s+", "")
+        f:close()
+        if c ~= "" then return c end
+    end
+    return "default"
+end
+local PROFILE = profile()
+
 ----------------
 --- МОНИТОРЫ ---
 ----------------
@@ -125,7 +138,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "hypr-ws-compact")
     -- Панель Alt+Tab держится запущенной, чтобы появляться без задержки
     hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "hypr-alttab daemon")
-    hl.exec_cmd("mako")
+    -- уведомления: у caelestia свои (см. hypr-profile)
+    if PROFILE ~= "caelestia" then hl.exec_cmd("mako") end
     -- Обои живые: waywallen (Flathub) рисует, waywallen-layer-shell выводит на экран
     -- (README, «Живые обои»). Вернуть статичные: эти две строки закомментировать, hyprpaper — раскомментировать.
     hl.exec_cmd("flatpak run --branch=stable --arch=x86_64 --command=waywallen org.waywallen.waywallen --no-ui")
@@ -282,7 +296,12 @@ bind(mainMod, "Return", exec(terminal))
 bind(mainMod, "Q",      hl.dsp.window.close())
 bind(mainMod, "E",      exec(fileManager))
 bind(mainMod, "B",      exec(browser))
-bind(mainMod, "D",      exec(menu))
+if PROFILE == "caelestia" then
+    -- клавиши оболочки caelestia — её глобальные сочетания (caelestia shell -s — список)
+    bind(mainMod, "D",      hl.dsp.global("caelestia:launcher"))
+else
+    bind(mainMod, "D",      exec(menu))
+end
 bind("ALT",   "Space",  exec(BIN .. "hypr-popup-show search"))   -- быстрый поиск
 bind(mainMod .. " + SHIFT", "V", hl.dsp.window.float())           -- было Super+V — отдано истории буфера
 bind(mainMod, "V",      exec(BIN .. "hypr-popup-show cliphist"))  -- история буфера с превью картинок
@@ -292,7 +311,7 @@ bind(mainMod, "T",      hl.dsp.layout("togglesplit"))
 bind(mainMod .. " + SHIFT", "M", hl.dsp.exit())
 
 -- Меню питания и шпаргалка
-bind(mainMod, "Escape", exec("hypr-power"))
+bind(mainMod, "Escape", PROFILE == "caelestia" and hl.dsp.global("caelestia:session") or exec("hypr-power"))
 bind(mainMod, "slash",  exec("hypr-help-toggle"))
 bind(mainMod .. " + SHIFT", "Escape", exec("hyprlock"))
 

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Профили оболочки Hyprland: что рисует панель, уведомления и лаунчер.
+#   default   — своё: панель Quickshell (~/.config/quickshell) или waybar, mako, fuzzel
+#   caelestia — caelestia-shell (github.com/caelestia-dots/shell): её панель, лаунчер,
+#               уведомления, меню выключения; остальное (Super+V, Alt+Пробел, обои) — как было
+#
+#   hypr-profile              показать текущий
+#   hypr-profile caelestia    переключить (сразу, без выхода из сеанса)
+#   hypr-profile default      вернуть своё
+#
+# Выбор хранится в ~/.config/hypr/profile. Его читают hypr-bar (что запустить панелью),
+# hyprland.lua (mako и клавиши) и hypr-tray-guard. Файлы профилей друг друга не трогают:
+# caelestia живёт в ~/.config/caelestia, своё — в ~/.config/quickshell, ~/.config/mako.
+set -u
+file=$HOME/.config/hypr/profile
+current=$(cat "$file" 2>/dev/null | tr -d '[:space:]'); current=${current:-default}
+
+has_caelestia() {
+    [ -d /etc/xdg/quickshell/caelestia ] || [ -d /usr/share/quickshell/caelestia ] \
+        || [ -d "$HOME/.config/quickshell/caelestia" ]
+}
+
+if [ $# -eq 0 ]; then
+    echo "профиль: $current"
+    printf 'есть: default'; has_caelestia && printf ', caelestia'; echo
+    has_caelestia || echo "caelestia не установлена: paru -S caelestia-shell caelestia-cli"
+    exit 0
+fi
+
+new=$1
+case $new in
+    default) ;;
+    caelestia)
+        has_caelestia || { echo "caelestia не установлена: paru -S caelestia-shell caelestia-cli" >&2; exit 1; }
+        # живые обои (waywallen) остаются: свои обои caelestia по умолчанию не рисует
+        if [ ! -e "$HOME/.config/caelestia/shell.json" ]; then
+            mkdir -p "$HOME/.config/caelestia"
+            printf '{\n  "background": { "wallpaperEnabled": false }\n}\n' > "$HOME/.config/caelestia/shell.json"
+        fi ;;
+    *) echo "неизвестный профиль: $new (default | caelestia)" >&2; exit 1 ;;
+esac
+[ "$new" = "$current" ] && { echo "уже $new"; exit 0; }
+
+mkdir -p "$(dirname "$file")"
+echo "$new" > "$file"
+
+[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || { echo "профиль $new — применится при следующем входе в Hyprland"; exit 0; }
+
+# уведомления: имя org.freedesktop.Notifications может держать только один
+[ "$new" = caelestia ] && pkill -x mako
+# панель: hypr-respawn сразу перезапустит hypr-bar, а тот запустит панель нового профиля
+pkill -x quickshell; pkill -x qs; pkill -x waybar
+[ "$new" = default ] && { sleep 1; pgrep -x mako >/dev/null || setsid -f mako >/dev/null 2>&1; }
+# клавиши профиля (Super+D, Super+Escape) — из hyprland.lua
+hyprctl reload >/dev/null
+echo "профиль: $new"

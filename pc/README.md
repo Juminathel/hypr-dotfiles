@@ -24,7 +24,8 @@ hypr-dotfiles/
 ├── laptop-only/          только для ноутбука (выбор GPU и т.п.), на ПК не нужно
 ├── tools/ani2xcur.py     конвертер курсоров Windows (.ani/.cur) → XCursor, им сделан Furina
 ├── tools/snapper-setup.sh  снимки системы перед обновлениями (snapper + grub-btrfs), см. ниже
-└── tools/earlyoom-setup.sh  защита от зависания при нехватке памяти, см. ниже
+├── tools/earlyoom-setup.sh  защита от зависания при нехватке памяти, см. ниже
+└── bin/hypr-profile    профили оболочки: своя панель или caelestia, см. ниже
 ```
 
 ## Как в Arch принято с программами
@@ -199,6 +200,38 @@ sudo snapper undochange 12..13       # отменить изменения ме�
 Если после обновления система не грузится: в GRUB «Arch Linux snapshots» → снимок «pre»;
 загрузившись, `sudo snapper rollback` и перезагрузка. Ядро лежит в `/boot` (FAT) и в снимки не
 попадает — снимок грузится с текущим ядром. Если сломалось именно ядро, выручит запасное `linux-lts`.
+
+## Профили оболочки (своя / caelestia)
+
+Можно держать рядом вторую оболочку — [caelestia-shell](https://github.com/caelestia-dots/shell)
+(вертикальная панель, рамка вокруг экрана, лаунчер, уведомления, цвета по обоям) — и переключаться,
+не ломая свою:
+
+```
+hypr-profile              # какой сейчас
+hypr-profile caelestia    # переключить сразу, без выхода из сеанса
+hypr-profile default      # вернуть своё
+```
+
+Выбор — в `~/.config/hypr/profile` (нет файла — `default`). Меняются только панель, уведомления и две
+клавиши; остальное (Super+V, Alt+Пробел, Alt+Tab, живые обои, ночной режим, hypridle) общее.
+
+| | default | caelestia |
+|---|---|---|
+| панель | Quickshell `~/.config/quickshell` (или waybar) | `quickshell -c caelestia` |
+| уведомления | mako | свои у caelestia |
+| Super+D | fuzzel | лаунчер caelestia |
+| Super+Escape | hypr-power | меню выключения caelestia |
+
+Конфиг caelestia — `~/.config/caelestia/shell.json`; при первом переключении туда пишется
+`wallpaperEnabled: false`, чтобы остались живые обои (waywallen).
+
+Установка caelestia (AUR, нужен paru или yay):
+```
+paru -S caelestia-shell caelestia-cli
+```
+Она тянет `quickshell-git` вместо `quickshell` — своя панель на нём тоже работает, но перед этим
+есть снимок snapper (`snapper list`), откатиться можно.
 
 ## Нехватка памяти (earlyoom)
 

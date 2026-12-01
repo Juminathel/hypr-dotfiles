@@ -29,6 +29,11 @@ BARS = ("waybar", "quickshell")
 def bar():
     """Какая панель запущена — так же, как решает hypr-bar."""
     try:
+        if open(os.path.expanduser("~/.config/hypr/profile")).read().strip() == "caelestia":
+            return "quickshell"   # caelestia — это quickshell -c caelestia
+    except OSError:
+        pass
+    try:
         c = open(os.path.expanduser("~/.config/hypr/bar")).read().strip()
     except OSError:
         c = ""
