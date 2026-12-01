@@ -20,7 +20,8 @@ aur() {   # aur <пакет> [sed-выражение для PKGBUILD]
     say "AUR: $p"
     git clone -q "https://aur.archlinux.org/$p.git" "$work/$p"
     [ -n "${2:-}" ] && sed -i "$2" "$work/$p/PKGBUILD"
-    (cd "$work/$p" && makepkg -si --noconfirm --needed --asdeps)
+    echo 'options+=(!debug)' >> "$work/$p/PKGBUILD"   # без лишних пакетов *-debug
+    (cd "$work/$p" && makepkg -sir --noconfirm --needed --asdeps)
 }
 
 pacman -Q quickshell >/dev/null 2>&1 || { echo "нет пакета quickshell (sudo pacman -S quickshell)" >&2; exit 1; }
