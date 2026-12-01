@@ -48,7 +48,8 @@ case $new in
     "idle": { "lockBeforeSleep": false, "timeouts": [] },
     "apps": { "explorer": ["dolphin"], "audio": ["pavucontrol"] }
   },
-  "services": { "weatherUnits": "Celsius", "clockFormat": "TwentyFourHour" }
+  "services": { "weatherUnits": "Celsius", "clockFormat": "TwentyFourHour" },
+  "paths": { "wallpaperDir": "~/Pictures/wallpapers" }
 }
 JSON
         fi
@@ -82,4 +83,7 @@ pkill -x quickshell; pkill -x qs; pkill -x waybar
 [ "$new" = default ] && { sleep 1; pgrep -x mako >/dev/null || setsid -f mako >/dev/null 2>&1; }
 # клавиши профиля (Super+D, Super+Escape) — из hyprland.lua
 hyprctl reload >/dev/null
+# цвета caelestia — по текущим живым обоям (hypr-wall-sync; демон следит дальше сам)
+[ "$new" = caelestia ] && { sleep 2; "$HOME/.local/bin/hypr-wall-sync"; }
+pgrep -f "hypr-wall-sync daemon" >/dev/null || setsid -f "$HOME/.local/bin/hypr-respawn" "$HOME/.local/bin/hypr-wall-sync" daemon >/dev/null 2>&1
 echo "профиль: $new"

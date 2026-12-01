@@ -232,6 +232,15 @@ hypr-profile default      # вернуть своё
 - caelestia-cli при смене цветовой схемы не переписывает fuzzel.ini, gtk.css, htoprc, цвета терминалов
   и т.п. — цвета меняются только в самой оболочке.
 
+Обои в профиле caelestia остаются живыми (waywallen), а цвета caelestia берутся с них:
+`hypr-wall-sync` следит за сменой обоев в waywallen и отдаёт caelestia превью текущих — картинка
+на экране не меняется, пересчитываются цвета оболочки. Работает, когда схема `dynamic`:
+```
+caelestia scheme set -n dynamic            # цвета по обоям (вариант: -v vibrant / expressive / …)
+caelestia scheme set -n catppuccin -f mocha  # или любая готовая палитра — тогда обои не влияют
+```
+Схема красит только саму оболочку: терминалы, fuzzel и GTK-программы не трогаются (cli.json).
+
 Установка — на своём quickshell, без замены на `quickshell-git` (AUR-помощник не нужен):
 ```
 bash pc/tools/caelestia-install.sh

@@ -144,6 +144,8 @@ hl.on("hyprland.start", function()
     -- (README, «Живые обои»). Вернуть статичные: эти две строки закомментировать, hyprpaper — раскомментировать.
     hl.exec_cmd("flatpak run --branch=stable --arch=x86_64 --command=waywallen org.waywallen.waywallen --no-ui")
     hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "waywallen-layer-shell")
+    -- профиль caelestia: её цвета по живым обоям (в своём профиле ничего не делает)
+    hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "hypr-wall-sync daemon")
     -- hl.exec_cmd("hyprpaper")
     hl.exec_cmd("hypridle")
     -- Ночной режим: после заката экран плавно теплеет, к рассвету — обратно (по солнцу над Алматы).

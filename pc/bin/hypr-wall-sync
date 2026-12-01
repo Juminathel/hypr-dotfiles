@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Цвета caelestia — по живым обоям waywallen (только в профиле caelestia, см. hypr-profile).
+
+Обои рисует waywallen, caelestia свои не рисует (wallpaperEnabled: false). Чтобы её схема
+«dynamic» (Material You) всё равно брала цвета с обоев, сюда передаётся превью текущих
+живых обоев: waywallen пишет номер обоев в config.toml (last_wallpaper), путь к превью —
+в своей базе. Превью отдаётся `caelestia wallpaper -f` — картинка на экране не меняется,
+пересчитываются только цвета (и только если схема dynamic: caelestia scheme set -n dynamic).
+
+  hypr-wall-sync          один раз
+  hypr-wall-sync daemon   следить за сменой обоев (запускается из hyprland.lua)
+"""
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+WW = f"{HOME}/.var/app/org.waywallen.waywallen"
+CONF = f"{WW}/config/waywallen/config.toml"
+DB = f"{WW}/data/waywallen/waywallen-v2.db"
+STATE = f"{HOME}/.local/state/caelestia/wallpaper/path.txt"
+
+
+def profile():
+    try:
+        return open(f"{HOME}/.config/hypr/profile").read().strip() or "default"
+    except OSError:
+        return "default"
+
+
+def current_preview():
+    try:
+        m = re.search(r'^last_wallpaper\s*=\s*"?(\d+)"?', open(CONF).read(), re.M)
+    except OSError:
+        return None
+    if not m:
+        return None
+    try:
+        db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=2)
+        row = db.execute("select i.preview_path, l.path from item i join library l on l.id = i.library_id"
+                         " where i.id = ?", (int(m.group(1)),)).fetchone()
+        db.close()
+    except sqlite3.Error:
+        return None
+    if not row or not row[0]:
+        return None
+    path = row[0] if os.path.isabs(row[0]) else os.path.join(row[1], row[0])
+    return path if os.path.isfile(path) else None
+
+
+def sync():
+    if profile() != "caelestia":
+        return
+    preview = current_preview()
+    if not preview:
+        return
+    try:
+        if open(STATE).read().strip() == preview:
+            return          # уже эти обои
+    except OSError:
+        pass
+    subprocess.run(["caelestia", "wallpaper", "-f", preview], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def daemon():
+    sync()
+    d = os.path.dirname(CONF)
+    while True:
+        # waywallen переписывает config.toml целиком (новый файл → переименование)
+        r = subprocess.run(["inotifywait", "-qq", "-e", "close_write,moved_to", d], check=False)
+        if r.returncode not in (0, 2):
+            time.sleep(5)       # папки ещё нет и т.п.
+        time.sleep(0.5)
+        sync()
+
+
+if __name__ == "__main__":
+    daemon() if sys.argv[1:] == ["daemon"] else sync()
