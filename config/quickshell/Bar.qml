@@ -65,17 +65,13 @@ PanelWindow {
     // место под заголовок по центру между боковыми блоками
     function roomWith(rightW) { return width - 2 * Math.max(leftBlock.width, rightW) - 2 * 8 - 8 }
     readonly property real titleRoom: roomWith(rightBlock.width)
-    // Заголовок важнее музыки: на узком втором мониторе, если заголовок целиком не влезает рядом
-    // с музыкой, музыка прячется. Ширину правого блока без музыки считаем по остальным модулям.
+    // Музыка важнее заголовка: она всегда на месте, а заголовок по центру урезается
+    // многоточием до свободного места между боковыми блоками.
     readonly property bool titleShown: !wsEmpty && winTitle !== ""
-    readonly property real rightNoMedia: rightBlock.row.children
-        .filter(c => c !== media && c.visible).reduce((w, c) => w + c.width, 0) + 8
-    readonly property bool mediaFits: !titleShown
-        || roomWith(rightNoMedia + media.implicitWidth) >= titleMod.label.implicitWidth + titleMod.pad * 2
 
     Block {
         anchors.horizontalCenter: parent.horizontalCenter
-        visible: bar.titleShown && bar.titleRoom >= 120
+        visible: bar.titleShown && bar.titleRoom >= 60
         Mod {
             id: titleMod
             pad: 10
@@ -102,7 +98,7 @@ PanelWindow {
         anchors.right: parent.right
 
         // музыка/видео: значок появляется, только когда что-то играет
-        Media { id: media; bar: bar; fits: bar.mediaFits }
+        Media { id: media; bar: bar }
 
         // звук: ЛКМ — pwmenu в fuzzel под значком, ПКМ — без звука, колесо — ±5%
         Mod {
