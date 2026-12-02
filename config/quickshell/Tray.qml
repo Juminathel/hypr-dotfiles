@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import Quickshell.Services.SystemTray
 
 // Трей: ЛКМ — открыть программу, ПКМ — её меню, СКМ — второе действие, колесо — прокрутка.
+// Значки приглушены (полупрозрачные), под курсором — в полную силу.
 Row {
     id: root
     required property var bar   // окно панели — от него открываются меню
@@ -40,8 +41,28 @@ Row {
             }
             onWheel: wheel => modelData.scroll(wheel.angleDelta.y / 120, false)
 
+            readonly property real dim: containsMouse ? 1 : 0.6
+
+            // у blueman старые цветные PNG — вместо них плоский значок из Nerd Font, как у остальных модулей
+            readonly property string glyph: {
+                const icon = modelData.icon
+                if (!icon.includes("blueman")) return ""
+                return icon.includes("disabled") ? "󰂲" : icon.includes("active") ? "󰂱" : "󰂯"
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: item.glyph !== ""
+                text: item.glyph
+                color: item.modelData.icon.includes("disabled") ? Theme.overlay : Theme.text
+                opacity: item.dim
+                font.family: Theme.iconFont
+                font.pixelSize: 17
+            }
+
             IconImage {
                 anchors.centerIn: parent
+                visible: item.glyph === ""
+                opacity: item.dim
                 implicitSize: 16
                 // у части программ значок приходит как «имя?path=папка»
                 source: {
