@@ -1,5 +1,5 @@
 #!/bin/sh
-# Клик по значку сети в waybar: networkmanager-dmenu в fuzzel. Повторный клик — закрыть меню.
+# Клик по значку сети на панели (Quickshell или waybar): networkmanager-dmenu в fuzzel. Повторный клик — закрыть меню.
 # Меню открывается на мониторе под курсором и центрируется под точкой клика (hypr-menu-pos).
 # waybar живёт с XDG_CONFIG_HOME=~/.config/hypr/gtk (тема GTK) и передаёт его в on-click — тогда
 # ни networkmanager-dmenu, ни fuzzel не находят свои конфиги (fuzzel рисует светлую тему по умолчанию).

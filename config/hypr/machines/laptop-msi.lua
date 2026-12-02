@@ -23,7 +23,7 @@ end
 -- Аппаратное декодирование видео — через AMD (Mesa)
 hl.env("LIBVA_DRIVER_NAME", "radeonsi")
 hl.env("VDPAU_DRIVER", "radeonsi")
-hl.env("XDG_MENU_PREFIX", "plasma-")
+hl.env("XDG_MENU_PREFIX", "arch-")
 
 -- Обзор рабочих столов (пакет hyprland-plugin-hyprexpo)
 -- hl.plugin.load("/usr/lib/x86_64-linux-gnu/hyprland/plugins/libhyprexpo.so")

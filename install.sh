@@ -47,6 +47,8 @@ if [ $want_pkgs = 1 ]; then
     else
         say "yay/paru нет — пакеты из AUR (packages/aur.txt) поставь потом сам"
     fi
+    # кэш pacman: раз в неделю оставлять по 3 последние версии пакета (paccache из pacman-contrib)
+    sudo systemctl enable --now paccache.timer
 fi
 
 # положить src в dst, а то, что там уже было, сохранить рядом как .bak-ДАТА
@@ -60,23 +62,32 @@ place() {
 }
 
 say "Настройки → ~/.config"
-for d in hypr waybar mako fuzzel foot mpv btop bash networkmanager-dmenu; do
+for d in hypr waybar quickshell mako fuzzel foot mpv btop bash networkmanager-dmenu; do
     [ -e "$here/config/$d" ] || continue
     place "$here/config/$d" "$HOME/.config/$d"
 done
 place "$here/config/gtk-3.0/settings.ini" "$HOME/.config/gtk-3.0/settings.ini"
 place "$here/config/gtk-4.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"
 
-# настройки конкретного компьютера: из старого ~/.config/hypr, если он был, иначе шаблон ПК
-old_machine="$HOME/.config/hypr.bak-$stamp/machine.conf"
-if [ -f "$old_machine" ]; then
-    cp "$old_machine" "$HOME/.config/hypr/machine.conf"
-    say "machine.conf взят из прежнего ~/.config/hypr"
-else
-    cp "$here/config/hypr/machines/desktop.conf" "$HOME/.config/hypr/machine.conf"
-    say "machine.conf — шаблон домашнего ПК (мониторы и видеокарту проверь, см. README)"
-fi
-touch "$HOME/.config/hypr/local.conf"   # личные мелочи, его source стоит в конце hyprland.conf
+# ноутбук или ПК — по типу корпуса из DMI (8,9,10,14,31,32 — переносные)
+case $(cat /sys/class/dmi/id/chassis_type 2>/dev/null) in
+    8|9|10|14|31|32) laptop=1; machine=laptop-msi ;;
+    *)               laptop=0; machine=desktop ;;
+esac
+
+# настройки конкретного компьютера: из старого ~/.config/hypr, если они были, иначе шаблон
+# (ноутбук MSI или ПК). Hyprland 0.57+ читает hyprland.lua → machine.lua; .conf — для старых версий.
+for ext in lua conf; do
+    old_machine="$HOME/.config/hypr.bak-$stamp/machine.$ext"
+    if [ -f "$old_machine" ]; then
+        cp "$old_machine" "$HOME/.config/hypr/machine.$ext"
+        say "machine.$ext взят из прежнего ~/.config/hypr"
+    else
+        cp "$here/config/hypr/machines/$machine.$ext" "$HOME/.config/hypr/machine.$ext"
+        say "machine.$ext — шаблон $machine (мониторы и видеокарту проверь, см. README)"
+    fi
+done
+touch "$HOME/.config/hypr/local.conf"   # личные мелочи (для hyprland.conf; у hyprland.lua — local.lua)
 
 # пути с ноутбука (/home/alih) → своя домашняя папка
 grep -rl '/home/alih' "$HOME/.config/hypr" "$HOME/.config/mpv" 2>/dev/null \
@@ -88,7 +99,14 @@ for f in "$here"/bin/*; do
     place "$f" "$HOME/.local/bin/$(basename "$f")"
     chmod +x "$HOME/.local/bin/$(basename "$f")"
 done
-chmod -x "$HOME/.local/bin/hypr_popup.py"   # модуль, его импортируют, а не запускают
+chmod -x "$HOME/.local/bin/hypr_popup.py" "$HOME/.local/bin/hypr_dsp.py"   # модули, их импортируют
+if [ $laptop = 1 ]; then
+    for f in "$here"/laptop-only/*; do
+        place "$f" "$HOME/.local/bin/$(basename "$f")"
+        chmod +x "$HOME/.local/bin/$(basename "$f")"
+    done
+    say "ноутбук: скрипты из laptop-only/ тоже в ~/.local/bin"
+fi
 
 say "Курсор Furina → ~/.icons"
 place "$here/icons/Furina" "$HOME/.icons/Furina"
@@ -111,12 +129,22 @@ if ! grep -qs 'config/bash/prompt.sh' "$HOME/.bashrc"; then
     say "приглашение bash подключено (~/.bashrc)"
 fi
 
-# тёмная тема, значки и курсор для GTK-программ (на Wayland они читают gsettings, а не settings.ini)
+# светлая тема, значки и курсор для GTK-программ (на Wayland они читают gsettings, а не settings.ini)
 if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface cursor-theme Furina 2>/dev/null || true
     gsettings set org.gnome.desktop.interface cursor-size 32 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface icon-theme breeze-dark 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface icon-theme breeze 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface color-scheme prefer-light 2>/dev/null || true
+fi
+
+# Firefox (Flatpak) — браузер по умолчанию; xdg-mime пишет в ~/.config/mimeapps.list,
+# поэтому работает, даже если сам Firefox поставят позже
+if command -v xdg-mime >/dev/null; then
+    for t in x-scheme-handler/http x-scheme-handler/https x-scheme-handler/about \
+             x-scheme-handler/unknown text/html application/xhtml+xml; do
+        xdg-mime default org.mozilla.firefox.desktop "$t"
+    done
+    say "Firefox — браузер по умолчанию"
 fi
 
 cat <<'EOF'

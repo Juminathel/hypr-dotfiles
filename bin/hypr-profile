@@ -23,7 +23,7 @@ has_caelestia() {
 if [ $# -eq 0 ]; then
     echo "профиль: $current"
     printf 'есть: default'; has_caelestia && printf ', caelestia'; echo
-    has_caelestia || echo "caelestia не установлена: bash ~/hypr-dotfiles-main/pc/tools/caelestia-install.sh"
+    has_caelestia || echo "caelestia не установлена: bash ~/hypr-dotfiles-main/tools/caelestia-install.sh"
     exit 0
 fi
 
@@ -31,7 +31,7 @@ new=$1
 case $new in
     default) ;;
     caelestia)
-        has_caelestia || { echo "caelestia не установлена: bash ~/hypr-dotfiles-main/pc/tools/caelestia-install.sh" >&2; exit 1; }
+        has_caelestia || { echo "caelestia не установлена: bash ~/hypr-dotfiles-main/tools/caelestia-install.sh" >&2; exit 1; }
         # первый запуск — свой shell.json, чтобы caelestia не дублировала то, что уже есть:
         #  - обои не рисует: остаются живые (waywallen);
         #  - бездействие не трогает: блокировка/гашение экрана — hypridle + hyprlock, как в своём

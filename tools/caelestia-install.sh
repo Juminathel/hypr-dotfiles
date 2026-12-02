@@ -5,7 +5,7 @@
 # с quickshell не линкуется, только с Qt.
 #
 # AUR-помощник не нужен: AUR-пакеты собираются makepkg по очереди (сначала зависимости).
-# Запуск от себя, НЕ через sudo:  bash pc/tools/caelestia-install.sh
+# Запуск от себя, НЕ через sudo:  bash tools/caelestia-install.sh
 # Потом:  hypr-profile caelestia     (вернуть своё: hypr-profile default)
 set -euo pipefail
 [ "$(id -u)" != 0 ] || { echo "запускай без sudo (makepkg сам спросит пароль)" >&2; exit 1; }

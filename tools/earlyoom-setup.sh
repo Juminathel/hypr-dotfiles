@@ -3,7 +3,7 @@
 # Не systemd-oomd: Hyprland запущен без uwsm, все программы в одной cgroup сессии, и oomd
 # либо не видит их, либо убил бы сессию целиком.
 #
-# Запуск: sudo bash pc/tools/earlyoom-setup.sh   (повторный запуск безопасен)
+# Запуск: sudo bash tools/earlyoom-setup.sh   (повторный запуск безопасен)
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "запусти через sudo" >&2; exit 1; }
 
@@ -16,7 +16,7 @@ pacman -S --needed --noconfirm earlyoom
 #  --avoid     композитор, панель, звук, вход
 #  --prefer    вкладки браузера, electron, тяжёлые инструменты разработки
 cat > /etc/default/earlyoom <<'CONF'
-# сгенерировано pc/tools/earlyoom-setup.sh
+# сгенерировано tools/earlyoom-setup.sh
 EARLYOOM_ARGS="-m 5 -s 10 -r 0 --avoid ^(Hyprland|quickshell|Xwayland|pipewire|pipewire-pulse|wireplumber|systemd|systemd-.*|sddm|dbus-.*)$ --prefer ^(Web.Content|Isolated.Web.Co|chrome|chromium|electron|java|clangd|node)$"
 CONF
 

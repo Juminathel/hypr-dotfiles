@@ -14,6 +14,7 @@ qt6-wayland
 
 # --- панель, уведомления, запуск, терминал ---
 waybar
+quickshell
 mako
 fuzzel
 foot
@@ -81,6 +82,10 @@ mpv
 # mpv виден панели и playerctl (MPRIS): значок музыки, клавиши мультимедиа
 mpv-mpris
 brightnessctl
+# jq — для hypr-ws-step (окошко с номером стола)
+jq
+# pacman-contrib — paccache.timer (раз в неделю чистит кэш pacman), checkupdates, pactree
+pacman-contrib
 
 # --- сборка плагинов Hyprland через hyprpm (обзор столов hyprexpo) ---
 base-devel

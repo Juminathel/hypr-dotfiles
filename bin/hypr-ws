@@ -20,6 +20,7 @@ other = [m["name"] for m in mons if m["focused"]] or [m["name"] for m in mons]
 print((acer or laptop or other)[0])')
 
 case $action in
-    go)   hyprctl --batch "dispatch focusmonitor $main ; dispatch workspace $n" ;;
-    move) hyprctl dispatch movetoworkspace "$n" ;;
+    # Hyprland 0.57+: dispatch принимает Lua (hl.dsp.…), а не старое «workspace N»
+    go)   hyprctl eval "hl.dispatch(hl.dsp.focus({monitor = \"$main\"})); hl.dispatch(hl.dsp.focus({workspace = \"$n\"}))" ;;
+    move) hyprctl dispatch "hl.dsp.window.move({workspace = \"$n\"})" ;;
 esac >/dev/null

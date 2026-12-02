@@ -1,12 +1,12 @@
 # Hyprland: перенос настроек на чистый Arch
 
-> **Две версии.** Корень репозитория — набор для ноутбука MSI (старый Hyprland).
-> Папка `pc/` — то же, но доработанное на ПК под Hyprland 0.57+ (Alt+Tab с превью, Win+Tab,
-> часы с датой, Firefox по умолчанию и т.д.). На ПК ставить так: `./pc/install.sh`.
-> Курсор, обои и аватар общие — `pc/install.sh` берёт их из корня.
+Один набор для обоих компьютеров на Arch Linux и Hyprland 0.57+: конфиги, скрипты, курсор, обои.
 
-Здесь всё, что делает внешний вид и поведение Hyprland на ноутбуке MSI: конфиги, скрипты, курсор, обои.
-Цель — домашний ПК (Ryzen 5 5600, RTX 5060 Ti 16 ГБ, 32 ГБ RAM) на чистом Arch Linux.
+- **Ноутбук** MSI Thin A15 (AMD + NVIDIA, гибридная графика).
+- **Домашний ПК** (Ryzen 5 5600, RTX 5060 Ti 16 ГБ, 32 ГБ RAM).
+
+Всё общее, кроме `machine.lua` / `machine.conf` (мониторы, видеокарта) и скриптов из `laptop-only/`.
+Установщик сам понимает, где запущен (тип корпуса из DMI), и берёт нужный шаблон.
 
 ```
 hypr-dotfiles/
@@ -18,16 +18,20 @@ hypr-dotfiles/
 │   └── aur.txt           из AUR (pwmenu); ставится, если есть yay или paru
 ├── config/               → ~/.config
 │   ├── hypr/             hyprland.conf (общий), hyprlock, hypridle, hyprpaper
-│   │   ├── machines/     desktop.conf — шаблон для ПК; laptop-msi.conf — как было на ноутбуке
+│   │   ├── machines/     desktop.lua/.conf — шаблон ПК; laptop-msi.lua/.conf — ноутбук
 │   │   └── gtk/          отдельные настройки GTK для waybar (тёмные значки трея, курсор)
-│   ├── waybar/  mako/  fuzzel/  foot/  mpv/  networkmanager-dmenu/
+│   ├── quickshell/       панель (своя), см. hypr-profile
+│   ├── waybar/  mako/  fuzzel/  foot/  mpv/
 │   └── gtk-3.0/  gtk-4.0/
 ├── bin/                  → ~/.local/bin   наши скрипты (список ниже)
 ├── icons/Furina          → ~/.icons       курсор Furina
 ├── wallpapers/           → ~/Pictures/wallpapers
 ├── face.png              → ~/.face        аватар (SDDM)
-├── laptop-only/          только для ноутбука (выбор GPU и т.п.), на ПК не нужно
-└── tools/ani2xcur.py     конвертер курсоров Windows (.ani/.cur) → XCursor, им сделан Furina
+├── laptop-only/          → ~/.local/bin только на ноутбуке (выбор GPU, nv, hypr-check)
+├── tools/ani2xcur.py     конвертер курсоров Windows (.ani/.cur) → XCursor, им сделан Furina
+├── tools/snapper-setup.sh  снимки системы перед обновлениями (snapper + grub-btrfs), см. ниже
+├── tools/earlyoom-setup.sh  защита от зависания при нехватке памяти, см. ниже
+└── bin/hypr-profile    профили оболочки: своя панель или caelestia, см. ниже
 ```
 
 ## Как в Arch принято с программами
@@ -62,7 +66,7 @@ hypr-dotfiles/
 
 ### 2. Набор
 
-Перенеси папку `hypr-dotfiles` на ПК (флешка или `scp`), потом от своего пользователя, **не** через sudo:
+Склонируй репозиторий (или перенеси папку флешкой / `scp`), потом от своего пользователя, **не** через sudo:
 
 ```sh
 cd hypr-dotfiles
@@ -117,6 +121,7 @@ hyprpm enable hyprexpo
 | **Alt+Space** | быстрый поиск: программы, открытые окна, файлы, калькулятор, Google |
 | Super+V | история буфера обмена с превью картинок |
 | Alt+Tab (держать) | переключение окон, как в Windows |
+| Win+Tab (держать) | то же, но листаются рабочие столы (по недавности) |
 | Super+1…0, Super+Shift+1…0 | перейти на стол / отправить туда окно |
 | Super+N / Super+Shift+N | вставить новый стол справа / то же с окном |
 | Super+G | обзор всех столов |
@@ -128,9 +133,12 @@ hyprpm enable hyprexpo
 | Ctrl+Shift+Esc | btop |
 | **Super+/** | шпаргалка со всеми клавишами |
 
+Панель — одна плоская полупрозрачная полоса; цвет только у состояний (активный стол — полоска снизу,
+нет звука, выключен микрофон, жарко). Раскладка — рядом с часами.
+
 Клики по панели (меню — fuzzel под значком, закрываются кликом мимо или повторным кликом):
 - сеть — networkmanager-dmenu: Wi-Fi, VPN, кабель; правой кнопкой — настройки сети KDE;
-- громкость — pwmenu: устройства, громкость, микрофон; правой кнопкой — без звука;
+- громкость — pwmenu: устройства, громкость, микрофон; правой кнопкой — без звука, колесом — ±5%;
 - музыка/видео (значок появляется, только когда что-то играет: Firefox, mpv, Telegram…) — `hypr-media`:
   пауза, следующий/предыдущий, ±10 с, выбор плеера; правой кнопкой — пауза, колесом — треки;
 - память — btop.
@@ -146,10 +154,11 @@ hyprpm enable hyprexpo
 | `hypr-pwmenu` | клик по значку громкости: pwmenu в fuzzel |
 | `hypr-media` | клик по значку музыки: пауза, треки, ±10 с, выбор плеера (playerctl) |
 | `hypr-menu-pos` | ставит меню fuzzel на монитор под курсором, по центру под значком |
-| `hypr-wifi`, `hypr-volume` | прежние окна сети и звука (GTK); не запускаются, оставлены про запас |
+| `hypr-wifi`, `hypr-volume` | окна сети и звука для waybar (у Quickshell были свои, теперь тоже меню fuzzel) |
 | `hypr-panel-popup` | старое имя для окон панели, теперь просто зовёт `hypr-popup-show` |
 | `hypr-popup-dismiss` | закрывает всплывающие окна кликом мимо (повешен на каждый клик) |
-| `hypr-alttab` | Alt+Tab с панелью значков (постоянный процесс) |
+| `hypr-alttab` | Alt+Tab и Win+Tab: панель с превью окон / рабочих столов, выбор мышью (постоянный процесс) |
+| `hypr-alttab-ctl` | крошечный sh-клиент для биндов Alt+Tab и Win+Tab: пишет команду в FIFO демона |
 | `hypr-switch`, `hypr-raise-or-run` | список всех окон; запуск из fuzzel «если открыто — перейти» |
 | `hypr-ws`, `hypr-ws-insert`, `hypr-ws-compact` | столы на главном мониторе; вставка стола справа; сдвиг столов без дыр + плашка EN/RU |
 | `hypr-help`, `hypr-help-toggle` | шпаргалка Super+/ |
@@ -170,6 +179,94 @@ hyprpm enable hyprexpo
 2. Скачать `waywallen-layer-shell` (собран под Ubuntu, на Arch его лучше собрать заново) в `~/.local/bin`.
 3. В `hyprland.conf` раскомментировать две строки waywallen и закомментировать `exec-once = hyprpaper`.
 
+## Снимки системы (snapper)
+
+Корень на btrfs, поэтому перед каждым `pacman -S`/`-Syu` можно автоматически сохранять снимок системы
+«до» и «после». Настраивает всё одна команда (повторный запуск безопасен):
+
+```
+sudo bash tools/snapper-setup.sh
+```
+
+Что она делает: снимки — в отдельном подтоме `@snapshots` (→ `/.snapshots`), кэш pacman — отдельный
+подтом (иначе старые пакеты застревают в снимках), хранится 10 обычных и 5 важных снимков, без почасовых.
+Снимки появляются в меню GRUB, подменю «Arch Linux snapshots».
+
+На ПК GRUB грузит UKI (`/boot/EFI/Linux/arch-linux.efi`, генератор `/etc/grub.d/15_uki`), а
+grub-btrfs умеет грузить снимки только с обычными `vmlinuz` + `initramfs`. Поэтому скрипт велит
+mkinitcpio собирать и `initramfs-linux.img`, а `zswap.enabled=0` из UKI переносит в
+`GRUB_CMDLINE_LINUX`. Обычный пункт «Arch Linux» при этом не появляется (`10_linux` выключен нарочно) —
+по умолчанию грузится UKI, как и раньше.
+
+```
+snapper list                         # список снимков (без sudo)
+sudo snapper undochange 12..13       # отменить изменения между снимками 12 и 13
+```
+
+Если после обновления система не грузится: в GRUB «Arch Linux snapshots» → снимок «pre»;
+загрузившись, `sudo snapper rollback` и перезагрузка. Ядро лежит в `/boot` (FAT) и в снимки не
+попадает — снимок грузится с текущим ядром. Если сломалось именно ядро, выручит запасное `linux-lts`.
+
+## Профили оболочки (своя / caelestia)
+
+Можно держать рядом вторую оболочку — [caelestia-shell](https://github.com/caelestia-dots/shell)
+(вертикальная панель, рамка вокруг экрана, лаунчер, уведомления, цвета по обоям) — и переключаться,
+не ломая свою:
+
+```
+hypr-profile              # какой сейчас
+hypr-profile caelestia    # переключить сразу, без выхода из сеанса
+hypr-profile default      # вернуть своё
+```
+
+Выбор — в `~/.config/hypr/profile` (нет файла — `default`). Меняются только панель, уведомления и две
+клавиши; остальное (Super+V, Alt+Пробел, Alt+Tab, живые обои, ночной режим, hypridle) общее.
+
+| | default | caelestia |
+|---|---|---|
+| панель | Quickshell `~/.config/quickshell` (или waybar) | `quickshell -c caelestia` |
+| уведомления | mako | свои у caelestia |
+| Super+D | fuzzel | лаунчер caelestia |
+| Super+Escape | hypr-power | меню выключения caelestia |
+
+При первом переключении пишутся `~/.config/caelestia/shell.json` и `cli.json` (если их ещё нет),
+чтобы caelestia не дублировала и не ломала то, что уже есть:
+- свои обои не рисует — остаются живые (waywallen);
+- свой таймер бездействия выключен (у неё: блокировка через 3 мин, экран 5, сон с гибернацией 10) —
+  блокирует и гасит экран hypridle + hyprlock, как в своём профиле;
+- программы — Dolphin и pavucontrol (у неё по умолчанию thunar и pwvucontrol);
+- caelestia-cli при смене цветовой схемы не переписывает fuzzel.ini, gtk.css, htoprc, цвета терминалов
+  и т.п. — цвета меняются только в самой оболочке.
+
+Обои в профиле caelestia остаются живыми (waywallen), а цвета caelestia берутся с них:
+`hypr-wall-sync` следит за сменой обоев в waywallen и отдаёт caelestia превью текущих — картинка
+на экране не меняется, пересчитываются цвета оболочки. Работает, когда схема `dynamic`:
+```
+caelestia scheme set -n dynamic            # цвета по обоям (вариант: -v vibrant / expressive / …)
+caelestia scheme set -n catppuccin -f mocha  # или любая готовая палитра — тогда обои не влияют
+```
+Схема красит только саму оболочку: терминалы, fuzzel и GTK-программы не трогаются (cli.json).
+
+Установка — на своём quickshell, без замены на `quickshell-git` (AUR-помощник не нужен):
+```
+bash tools/caelestia-install.sh
+```
+Скрипт собирает из AUR caelestia-shell, caelestia-cli и их AUR-зависимости, а в PKGBUILD оболочки
+меняет зависимость `quickshell-git` на `quickshell`.
+
+## Нехватка памяти (earlyoom)
+
+```
+sudo bash tools/earlyoom-setup.sh
+```
+
+Когда кончаются и ОЗУ, и zram, earlyoom убивает один самый прожорливый процесс (в первую очередь вкладки
+браузера и electron), а не ждёт OOM-киллер ядра, до которого система успевает намертво зависнуть.
+Hyprland, панель и звук он не трогает. Что убито: `journalctl -u earlyoom`.
+
+systemd-oomd здесь не подходит: Hyprland запущен без uwsm, все программы в одной cgroup сессии,
+а oomd убивает cgroup целиком — то есть вместе с Hyprland.
+
 ## Грабли, на которые уже наступили (чтобы не наступать снова)
 
 - **Dolphin «Открыть с помощью» пустой.** KDE строит меню по `XDG_MENU_PREFIX`. В Arch для этого нужен
@@ -187,7 +284,9 @@ hyprpm enable hyprexpo
 - **Обзор столов.** Плагин hyprexpo в Arch грузит `hyprpm` уже после чтения конфига. Поэтому Super+G вызывает
   его через `hyprctl dispatch`, а жест `hyprexpo-gesture` закомментирован (на ПК нет тачпада).
 
-## Обновить набор с ноутбука
+## Как менять набор
 
-Набор собран скриптом `tools/build-from-laptop.py` (запускать на ноутбуке). Если там что-то поменялось — запусти его заново,
-или скопируй изменённый файл из `~/.config` и `~/.local/bin` в соответствующую папку здесь.
+Правки делать здесь, в репозитории, и раскладывать `./install.sh` (или копировать изменённый файл
+в `~/.config` / `~/.local/bin`). Если поправил что-то прямо в `~/.config` на одной машине — скопируй файл
+обратно сюда и закоммить, тогда на второй машине хватит `git pull && ./install.sh`.
+`machine.lua` / `machine.conf` установщик не трогает, если они уже были.
