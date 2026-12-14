@@ -17,6 +17,8 @@ waybar
 quickshell
 mako
 fuzzel
+kitty
+# foot — запасной терминал (если kitty не запускается)
 foot
 
 # --- буфер обмена и скриншоты ---
@@ -30,6 +32,8 @@ pipewire
 pipewire-pulse
 pipewire-alsa
 wireplumber
+# rtkit — realtime-приоритет для PipeWire: без него звук трещит под нагрузкой
+rtkit
 libpulse
 pavucontrol
 playerctl

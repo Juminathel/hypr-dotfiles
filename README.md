@@ -21,7 +21,7 @@ hypr-dotfiles/
 │   │   ├── machines/     desktop.lua/.conf — шаблон ПК; laptop-msi.lua/.conf — ноутбук
 │   │   └── gtk/          отдельные настройки GTK для waybar (тёмные значки трея, курсор)
 │   ├── quickshell/       панель (своя), см. hypr-profile
-│   ├── waybar/  mako/  fuzzel/  foot/  mpv/
+│   ├── waybar/  mako/  fuzzel/  kitty/  foot/  mpv/
 │   └── gtk-3.0/  gtk-4.0/
 ├── bin/                  → ~/.local/bin   наши скрипты (список ниже)
 ├── icons/Furina          → ~/.icons       курсор Furina
@@ -44,7 +44,7 @@ hypr-dotfiles/
 Здесь так и сделано:
 
 - `packages/base.txt` — всё, без чего не работают конфиги и скрипты: Hyprland, waybar, mako, fuzzel,
-  foot, PipeWire, NetworkManager, Python с GTK для наших окон, Dolphin, тема Breeze, шрифты.
+  kitty (foot — запасной терминал), PipeWire, NetworkManager, Python с GTK для наших окон, Dolphin, тема Breeze, шрифты.
 - Браузер и Telegram — из **Flathub**, как на ноутбуке (`flatpak install flathub org.mozilla.firefox
   org.telegram.desktop`).
 - Остальное ставь по мере надобности: `sudo pacman -S libreoffice-fresh`, `sudo pacman -S steam` и т.д.
@@ -167,6 +167,7 @@ hyprpm enable hyprexpo
 | `hypr-respawn` | держит программу запущенной, пока жив этот сеанс Hyprland |
 | `hypr-pip-drag`, `mpv-pip`, `mpv-pip-hypr` | «картинка в картинке» для mpv и Firefox |
 | `hypr-brightness` | яркость без прав root (на ноутбуке) |
+| `kitty-monitor-font` | шрифт kitty на экране ноутбука крупнее (как dpi-aware у foot), через удалённое управление kitty |
 | `firefox` | обёртка: запускает Firefox из Flathub |
 
 ## Живые обои (по желанию)
@@ -281,6 +282,11 @@ systemd-oomd здесь не подходит: Hyprland запущен без uw
   нужен фильтр `workspace.id > 0`.
 - **Фоновые программы** запускать только через `hypr-respawn`, не голым циклом. Иначе после выхода
   из Hyprland они продолжат крутиться.
+- **Треск и заикание звука под нагрузкой** (запись в OBS, сборка, игры). PipeWire получает realtime-приоритет
+  только через `rtkit`. Если его нет, в `journalctl --user -u pipewire` будет `RTKit error: ServiceUnknown`,
+  и звук работает как обычная программа. Пакет `rtkit` есть в `packages/base.txt`. Поставить на месте:
+  `sudo pacman -S rtkit && systemctl --user restart pipewire wireplumber`. Проверка:
+  `ps -L -o cls,rtprio,comm -p $(pgrep -x pipewire)` — у `data-loop.0` должно быть `RR 20`.
 - **Обзор столов.** Плагин hyprexpo в Arch грузит `hyprpm` уже после чтения конфига. Поэтому Super+G вызывает
   его через `hyprctl dispatch`, а жест `hyprexpo-gesture` закомментирован (на ПК нет тачпада).
 

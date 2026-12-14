@@ -141,7 +141,7 @@ def laptop_main():
 # затем «display N registered», затем «pick(UUID, display N)». UUID есть в командной строке
 # рендерера (--ipc …/renderer-UUID). Рендерер, общий для двух мониторов, идёт, если нужен хоть одному.
 
-WALL_CLASSES = {"foot", "footclient", "org.codeberg.dnkl.foot"}
+WALL_CLASSES = {"foot", "footclient", "org.codeberg.dnkl.foot", "kitty"}
 WALL_LOGS = os.path.expanduser("~/.var/app/org.waywallen.waywallen/.local/state/waywallen/logs/daemon")
 RE_REGISTER = re.compile(r"display register: (\S+) \(")
 RE_REGISTERED = re.compile(r"display (\d+) registered with router")

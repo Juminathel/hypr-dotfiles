@@ -1,25 +1,56 @@
 #!/bin/bash
-# Проверка после входа в Hyprland. Запускать ИЗ сеанса Hyprland.
-echo "=== ошибки конфига ==="
-hyprctl configerrors 2>/dev/null || echo "hyprctl недоступен — ты не в сеансе Hyprland?"
+# Проверка сеанса Hyprland (Hyprland 0.57+, hyprland.lua).
+# Работает и из терминала в Hyprland, и по SSH: сеанс находит сам.
+R=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+export XDG_RUNTIME_DIR=$R
+if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || [ ! -d "$R/hypr/$HYPRLAND_INSTANCE_SIGNATURE" ]; then
+    HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "$R/hypr/" 2>/dev/null | head -1)
+    export HYPRLAND_INSTANCE_SIGNATURE
+fi
+# окружение берём у процесса из сеанса — так glxinfo попадёт на тот же экран
+src=$(pgrep -u "$(id -u)" -x quickshell || pgrep -u "$(id -u)" -x waybar || pgrep -u "$(id -u)" -x mako)
+src=${src%%$'\n'*}
+if [ -n "$src" ]; then
+    eval "$(tr '\0' '\n' < "/proc/$src/environ" | grep -E '^(WAYLAND_DISPLAY|DISPLAY)=' | sed 's/^/export /')"
+fi
+
+if ! pgrep -u "$(id -u)" -x Hyprland >/dev/null; then
+    echo "Hyprland не запущен."; exit 1
+fi
+
+echo "=== ошибки конфига (пусто — хорошо) ==="
+hyprctl configerrors
 echo
-echo "=== соответствие cardN <-> драйвер (важно после обновлений ядра) ==="
+echo "=== видеокарты: cardN -> драйвер ==="
 for c in /sys/class/drm/card[0-9]; do
-  [ -e "$c/device/driver" ] && printf "  %-6s -> %s\n" "$(basename $c)" "$(basename $(readlink -f $c/device/driver))"
+  [ -e "$c/device/driver" ] && printf "  %-6s -> %s\n" "$(basename "$c")" "$(basename "$(readlink -f "$c/device/driver")")"
 done
-echo "  выбрано при входе (~/.config/hypr/gpu.conf, пишет hypr-gpu-select):"
-sed 's/^/    /' ~/.config/hypr/gpu.conf 2>/dev/null || echo "    gpu.conf нет — GPU выбирает Aquamarine"
-echo "  первым идёт nvidia, если Acer был подключён при входе, иначе amdgpu"
+if [ -f ~/.config/hypr/gpu.lua ]; then
+    echo "  порядок GPU задаёт ~/.config/hypr/gpu.lua:"; sed 's/^/    /' ~/.config/hypr/gpu.lua
+else
+    echo "  gpu.lua нет — GPU для экрана выбирает Hyprland (обычно AMD)"
+fi
 echo
-echo "=== рендерер композитора (ожидается AMD/radeonsi) ==="
-glxinfo 2>/dev/null | grep -i 'OpenGL renderer' || echo "  нет glxinfo"
-echo "=== рендерер через обёртку nv (ожидается NVIDIA) ==="
-nv glxinfo 2>/dev/null | grep -i 'OpenGL renderer' || echo "  нет glxinfo"
+echo "=== рендер по умолчанию (ожидается AMD / radeonsi) ==="
+glxinfo -B 2>/dev/null | grep 'OpenGL renderer' | sed 's/^/  /' || echo "  нет glxinfo (sudo pacman -S mesa-utils)"
+echo "=== через nv (ожидается NVIDIA) ==="
+nv glxinfo -B 2>/dev/null | grep 'OpenGL renderer' | sed 's/^/  /' || echo "  nv не сработал"
 echo
 echo "=== мониторы ==="
-hyprctl monitors 2>/dev/null | grep -E '^Monitor' || true
+hyprctl monitors | awk '/^Monitor/{m=$2} /@/ && m{print "  " m "  " $1; m=""}'
 echo
-echo "=== фоновые процессы из exec-once ==="
-for p in waybar mako hyprpaper hypridle nm-applet; do
-  printf "  %-12s %s\n" "$p" "$(pgrep -x $p >/dev/null && echo работает || echo НЕ ЗАПУЩЕН)"
-done
+echo "=== фоновые процессы ==="
+chk() { printf "  %-28s %s\n" "$1" "$(pgrep -u "$(id -u)" -x "$2" >/dev/null && echo работает || echo 'НЕ ЗАПУЩЕН')"; }
+bar=$(cat ~/.config/hypr/bar 2>/dev/null | tr -d '[:space:]')
+[ -z "$bar" ] && { [ -x /usr/bin/quickshell ] && bar=quickshell || bar=waybar; }
+chk "панель ($bar)" "$bar"
+chk mako mako
+chk hypridle hypridle
+if grep -qE '^\s*hl\.exec_cmd\("flatpak run .*waywallen' ~/.config/hypr/hyprland.lua 2>/dev/null; then
+    chk "обои (waywallen)" waywallen-layer-shell
+else
+    chk "обои (hyprpaper)" hyprpaper
+fi
+chk "polkit (окно пароля)" polkit-kde-auth
+chk "портал Hyprland" xdg-desktop-portal-hyprland
+chk "история буфера (wl-paste)" wl-paste

@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Размер шрифта kitty по монитору: на встроенном экране ноутбука — крупнее.
+
+foot делал это сам (dpi-aware=yes): у ноутбука 15,6" 1920x1080 точек на дюйм в полтора раза
+больше, чем у Acer 24", и шрифт 11 там мелкий. kitty так не умеет, поэтому этот скрипт слушает
+события Hyprland (socket2) и, когда окно kitty оказывается на другом мониторе, меняет ему
+размер шрифта через удалённое управление kitty (listen_on unix:@kitty-{kitty_pid} в kitty.conf).
+
+Ctrl+плюс/минус в kitty по-прежнему работают, но при переходе на другой монитор размер
+снова станет размером этого монитора.
+Запуск: из hyprland.lua через hypr-respawn.
+"""
+import json, os, select, socket, subprocess, time
+
+FONT = {"eDP-1": 16.0}   # монитор → размер шрифта; 16 ≈ размер, который давал foot
+DEFAULT = 11.0           # все остальные мониторы (как font_size в kitty.conf)
+EVENTS = (b"openwindow", b"movewindow", b"activewindow", b"focusedmon",
+          b"monitoradded", b"monitorremoved", b"changefloatingmode")
+
+applied = {}  # pid kitty → размер, уже выставленный
+seen = {}     # pid kitty → когда впервые увидели окно
+
+
+def has_socket(pid):
+    """слушает ли kitty свой сокет (окна, открытые до listen_on в kitty.conf, — нет)"""
+    name = f"@kitty-{pid}"
+    with open("/proc/net/unix") as f:
+        return any(line.rstrip().endswith(name) for line in f)
+
+
+def hyprctl_json(what):
+    r = subprocess.run(["hyprctl", what, "-j"], capture_output=True, text=True)
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return []
+
+
+def sync():
+    """выставить размеры; True — есть только что открытый kitty без сокета, повторить позже"""
+    retry = False
+    now = time.monotonic()
+    mons = {m["id"]: m["name"] for m in hyprctl_json("monitors")}
+    want = {}
+    for c in hyprctl_json("clients"):
+        if c.get("class") != "kitty" or not c.get("mapped"):
+            continue
+        want[c["pid"]] = FONT.get(mons.get(c["monitor"]), DEFAULT)
+    for d in (applied, seen):
+        for pid in list(d):
+            if pid not in want:
+                del d[pid]  # окно закрыто
+    for pid, size in want.items():
+        seen.setdefault(pid, now)
+        if applied.get(pid) == size:
+            continue
+        if not has_socket(pid):
+            # только что открытый kitty ещё поднимает сокет — повторить; старый — пропустить
+            retry = retry or now - seen[pid] < 5
+            continue
+        r = subprocess.run(["kitty", "@", "--to", f"unix:@kitty-{pid}",
+                            "set-font-size", "--all", str(size)],
+                           capture_output=True, timeout=5)
+        if r.returncode == 0:
+            applied[pid] = size
+    return retry
+
+
+def main():
+    path = os.path.join(os.environ["XDG_RUNTIME_DIR"], "hypr",
+                        os.environ["HYPRLAND_INSTANCE_SIGNATURE"], ".socket2.sock")
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.connect(path)
+    pending = sync()
+    buf = b""
+    while True:
+        # событие о переносе приходит раньше, чем hyprctl clients покажет новый монитор:
+        # ждём, пока события стихнут на 0,15 с, и только тогда смотрим, где окна
+        if not select.select([sock], [], [], 0.15 if pending else None)[0]:
+            pending = sync()
+            continue
+        data = sock.recv(65536)
+        if not data:
+            return  # Hyprland закрылся — hypr-respawn решит, что делать
+        buf += data
+        *lines, buf = buf.split(b"\n")
+        if any(l.split(b">>", 1)[0] in EVENTS for l in lines):
+            pending = True
+
+
+if __name__ == "__main__":
+    main()

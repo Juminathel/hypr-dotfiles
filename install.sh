@@ -49,6 +49,10 @@ if [ $want_pkgs = 1 ]; then
     fi
     # кэш pacman: раз в неделю оставлять по 3 последние версии пакета (paccache из pacman-contrib)
     sudo systemctl enable --now paccache.timer
+    # клавиатуры, которые по Bluetooth прикидываются Apple (AJAZZ K870T и т.п.): F1–F12 — сразу F-клавиши,
+    # медиа — через Fn. Иначе hid_apple (fnmode=3) считает их «яблочными» и F-клавиши требуют Fn.
+    echo 'options hid_apple fnmode=2' | sudo tee /etc/modprobe.d/hid_apple.conf >/dev/null
+    echo 2 | sudo tee /sys/module/hid_apple/parameters/fnmode >/dev/null 2>&1 || true
 fi
 
 # положить src в dst, а то, что там уже было, сохранить рядом как .bak-ДАТА
@@ -62,7 +66,7 @@ place() {
 }
 
 say "Настройки → ~/.config"
-for d in hypr waybar quickshell mako fuzzel foot mpv btop bash networkmanager-dmenu; do
+for d in hypr waybar quickshell mako fuzzel kitty foot mpv btop bash networkmanager-dmenu; do
     [ -e "$here/config/$d" ] || continue
     place "$here/config/$d" "$HOME/.config/$d"
 done

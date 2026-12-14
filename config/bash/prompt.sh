@@ -15,7 +15,8 @@
 # внутрь функций она не заходит, а $? после неё bash восстанавливает.
 __prompt_ran=
 __prompt_shown=
-trap '[ "$BASH_COMMAND" = __prompt ] || __prompt_ran=1' DEBUG
+# _ksi_* — хук интеграции kitty в PROMPT_COMMAND, это тоже не команда пользователя
+trap 'case $BASH_COMMAND in __prompt|*_ksi_prompt_command*) ;; *) __prompt_ran=1 ;; esac' DEBUG
 
 __prompt() {
     local status=$?

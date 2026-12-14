@@ -87,7 +87,7 @@ hl.env("SAL_USE_VCLPLUGIN", "kf6")
 --- ПРИЛОЖЕНИЯ ---
 ------------------
 
-local terminal    = "foot"
+local terminal    = "kitty"
 local fileManager = "dolphin"
 local browser     = "firefox"
 local menu        = "fuzzel"
@@ -136,6 +136,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     -- Рабочие столы без дыр: опустел 3-й — 4-й съезжает на его место
     hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "hypr-ws-compact")
+    -- kitty на экране ноутбука — шрифт крупнее (как dpi-aware в foot)
+    hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "kitty-monitor-font")
     -- Панель Alt+Tab держится запущенной, чтобы появляться без задержки
     hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "hypr-alttab daemon")
     -- уведомления: у caelestia свои (см. hypr-profile)
@@ -208,6 +210,9 @@ hl.config({
         -- По умолчанию 300 мс: после каждого щелчка колеса следующий игнорировался —
         -- отсюда пауза между столами при Super+колесо.
         scroll_event_delay = 0,
+        -- Перетаскивание мышью начинается после сдвига на 8 px: иначе щелчок по кнопкам
+        -- «Картинки в картинке» (пауза, перемотка) съедался перетаскиванием окна.
+        drag_threshold = 8,
     },
 
     dwindle = {
@@ -348,11 +353,16 @@ local pip_dragging = false
 -- non_consuming: клик не перехватывается, приложение получает его как обычно.
 hl.bind("mouse:272", function()
     hl.exec_cmd(BIN .. "hypr-popup-dismiss")
+end, { non_consuming = true })
+
+-- drag: срабатывает, только когда кнопку держат и мышь сдвинулась на binds.drag_threshold.
+-- Простой щелчок по PiP доходит до Firefox — кнопки паузы и перемотки работают.
+hl.bind("mouse:272", function()
     if pip_under_cursor() then
         pip_dragging = true
         return hl.dispatch(hl.dsp.window.drag())
     end
-end, { non_consuming = true })
+end, { non_consuming = true, drag = true })
 
 hl.bind("mouse:272", function()
     if pip_dragging then
@@ -620,7 +630,7 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name = "fix-xwayland-drags",              -- чинит перетаскивание в XWayland
+    name = "fix-xwayland-drags",             -- чинит перетаскивание в XWayland
     match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
     no_focus = true,
 })
@@ -721,6 +731,15 @@ hl.window_rule({
     name = "wine-float",
     match = { class = "^(.*\\.exe|steam_proton|ru\\.linux_gaming\\.PortProton|[Pp]ort[Pp]roton)$" },
     float = true,
+})
+
+hl.window_rule({
+    -- xembedsniproxy создаёт пустое окно 32x32 (контейнер для XEmbed-значков трея).
+    -- Оно видно как чёрный квадрат у края экрана — прячем на скрытый стол.
+    name = "hide-xembedsniproxy",
+    match = { class = "^xembedsniproxy$" },
+    workspace = "special:hidden-tray silent",
+    no_focus = true, no_anim = true, no_shadow = true, no_blur = true, border_size = 0,
 })
 
 hl.window_rule({
