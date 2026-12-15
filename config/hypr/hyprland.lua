@@ -607,10 +607,12 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    -- Telegram не перехватывает фокус при новом сообщении — только уведомление
+    -- Telegram не перехватывает фокус при новом сообщении — только уведомление.
+    -- fullscreenoutput: просмотр медиа (полноэкранный) Telegram просит открыть на «своём» мониторе
+    -- (запомненном) — игнорируем, открывается на текущем, там же где окно Telegram.
     name = "telegram-no-steal-focus",
     match = { class = "^(org.telegram.desktop|TelegramDesktop)$" },
-    suppress_event = "activate activatefocus",
+    suppress_event = "activate activatefocus fullscreenoutput",
 })
 
 hl.window_rule({

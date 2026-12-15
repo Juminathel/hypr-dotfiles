@@ -13,9 +13,10 @@ hl.monitor({ output = ACER, mode = "1920x1080@100", position = "1920x0", scale =
 hl.monitor({ output = "desc:LG Electronics LG ULTRAWIDE 0x00093C63", mode = "2560x1080@100", position = "1920x0", scale = 1 })
 -- Портативный тач-монитор CX158 2880x1800 (по Type-C: питание + картинка + USB-тач), стоит вверх ногами
 -- От питания ноутбука монитор сам режет яркость; полная — только с его блоком питания во втором Type-C
--- 120 Гц и 100 Гц давали артефакты по Type-C — 50 Гц (60 Гц в родном разрешении монитор не умеет)
+-- «Снег» на экране бывает при любом режиме (даже 1920x1200) — помехи в кабеле/разъёме, не в настройках.
+-- Поэтому родные 2880x1800@100: чётко и плавно; 120 Гц не ставить, пока не решится с кабелем
 local CX158 = "desc:Audio Processing Technology  Ltd CX158 0x00000002"
-hl.monitor({ output = CX158, mode = "2880x1800@50", position = "auto", scale = 2, transform = 2 })
+hl.monitor({ output = CX158, mode = "2880x1800@100", position = "auto", scale = 2, transform = 2 })
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
 -- Тач и перо CX158 — только на его экран (иначе касания уходят на все мониторы сразу),
