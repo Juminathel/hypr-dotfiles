@@ -11,7 +11,18 @@ hl.monitor({ output = "eDP-1", mode = "1920x1080@144", position = "0x0", scale =
 hl.monitor({ output = ACER, mode = "1920x1080@100", position = "1920x0", scale = 1 })
 -- LG ULTRAWIDE 2560x1080 — тоже главный, когда подключён вместо Acer
 hl.monitor({ output = "desc:LG Electronics LG ULTRAWIDE 0x00093C63", mode = "2560x1080@100", position = "1920x0", scale = 1 })
+-- Портативный тач-монитор CX158 2880x1800 (по Type-C: питание + картинка + USB-тач), стоит вверх ногами
+-- От питания ноутбука монитор сам режет яркость; полная — только с его блоком питания во втором Type-C
+-- 120 Гц и 100 Гц давали артефакты по Type-C — 50 Гц (60 Гц в родном разрешении монитор не умеет)
+local CX158 = "desc:Audio Processing Technology  Ltd CX158 0x00000002"
+hl.monitor({ output = CX158, mode = "2880x1800@50", position = "auto", scale = 2, transform = 2 })
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+
+-- Тач и перо CX158 — только на его экран (иначе касания уходят на все мониторы сразу),
+-- transform = 2 — как у монитора (без него касание уходит в противоположный угол).
+-- Разъём DP-9 (Type-C через NVIDIA); если включить в другой порт — сверить имя в hyprctl monitors.
+hl.device({ name = "wacom-touch-finger", output = "DP-9", transform = 2 })
+hl.device({ name = "wacom-touch-pen",    output = "DP-9", transform = 2 })
 
 -- Порядок GPU (AQ_DRM_DEVICES и __GLX_VENDOR_LIBRARY_NAME) выбирает hypr-gpu-select
 local f = io.open(CFG .. "/gpu.lua", "r")
