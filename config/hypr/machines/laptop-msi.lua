@@ -9,14 +9,14 @@ local ACER = "desc:Acer Technologies RL242Y E 83457AC324708"
 -- eDP-1 1920x1080@144; Acer — главный, СПРАВА от ноутбука (по модели, а не по разъёму)
 hl.monitor({ output = "eDP-1", mode = "1920x1080@144", position = "0x0", scale = 1 })
 hl.monitor({ output = ACER, mode = "1920x1080@100", position = "1920x0", scale = 1 })
--- LG ULTRAWIDE 2560x1080 — тоже главный, когда подключён вместо Acer
-hl.monitor({ output = "desc:LG Electronics LG ULTRAWIDE 0x00093C63", mode = "2560x1080@100", position = "1920x0", scale = 1 })
+-- LG ULTRAWIDE 2560x1080 — СЛЕВА от ноутбука (отрицательный X, чтобы не трогать Acer справа)
+hl.monitor({ output = "desc:LG Electronics LG ULTRAWIDE 0x00093C63", mode = "2560x1080@100", position = "-2560x0", scale = 1 })
 -- Портативный тач-монитор CX158 2880x1800 (по Type-C: питание + картинка + USB-тач), стоит вверх ногами
 -- От питания ноутбука монитор сам режет яркость; полная — только с его блоком питания во втором Type-C
 -- «Снег» на экране бывает при любом режиме (даже 1920x1200) — помехи в кабеле/разъёме, не в настройках.
--- Поэтому родные 2880x1800@100: чётко и плавно; 120 Гц не ставить, пока не решится с кабелем
+-- Поэтому частота на него не влияет — родные 2880x1800@120
 local CX158 = "desc:Audio Processing Technology  Ltd CX158 0x00000002"
-hl.monitor({ output = CX158, mode = "2880x1800@100", position = "auto", scale = 2, transform = 2 })
+hl.monitor({ output = CX158, mode = "2880x1800@120", position = "auto", scale = 2, transform = 2 })
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
 -- Тач и перо CX158 — только на его экран (иначе касания уходят на все мониторы сразу),
