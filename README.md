@@ -32,7 +32,7 @@ hypr-dotfiles/
 ├── tools/ani2xcur.py     конвертер курсоров Windows (.ani/.cur) → XCursor, им сделан Furina
 ├── tools/snapper-setup.sh  снимки системы перед обновлениями (snapper + grub-btrfs), см. ниже
 ├── tools/earlyoom-setup.sh  защита от зависания при нехватке памяти, см. ниже
-└── bin/hypr-profile    профили оболочки: своя панель или caelestia, см. ниже
+└── bin/hypr-profile    профили оболочки: своя панель, caelestia или silere, см. ниже
 ```
 
 ## Как в Arch принято с программами
@@ -209,7 +209,7 @@ sudo snapper undochange 12..13       # отменить изменения ме�
 загрузившись, `sudo snapper rollback` и перезагрузка. Ядро лежит в `/boot` (FAT) и в снимки не
 попадает — снимок грузится с текущим ядром. Если сломалось именно ядро, выручит запасное `linux-lts`.
 
-## Профили оболочки (своя / caelestia)
+## Профили оболочки (своя / caelestia / silere)
 
 Можно держать рядом вторую оболочку — [caelestia-shell](https://github.com/caelestia-dots/shell)
 (вертикальная панель, рамка вокруг экрана, лаунчер, уведомления, цвета по обоям) — и переключаться,
@@ -218,18 +218,19 @@ sudo snapper undochange 12..13       # отменить изменения ме�
 ```
 hypr-profile              # какой сейчас
 hypr-profile caelestia    # переключить сразу, без выхода из сеанса
+hypr-profile silere       # минимальная панель silere-shell
 hypr-profile default      # вернуть своё
 ```
 
 Выбор — в `~/.config/hypr/profile` (нет файла — `default`). Меняются только панель, уведомления и две
 клавиши; остальное (Super+V, Alt+Пробел, Alt+Tab, живые обои, ночной режим, hypridle) общее.
 
-| | default | caelestia |
-|---|---|---|
-| панель | Quickshell `~/.config/quickshell` (или waybar) | `quickshell -c caelestia` |
-| уведомления | mako | свои у caelestia |
-| Super+D | fuzzel | лаунчер caelestia |
-| Super+Escape | hypr-power | меню выключения caelestia |
+| | default | caelestia | silere |
+|---|---|---|---|
+| панель | Quickshell `~/.config/quickshell` (или waybar) | `quickshell -c caelestia` | `~/.config/silere-shell` |
+| уведомления | mako | свои у caelestia | свои у silere |
+| Super+D | fuzzel | лаунчер caelestia | fuzzel |
+| Super+Escape | hypr-power | меню выключения caelestia | hypr-power |
 
 При первом переключении пишутся `~/.config/caelestia/shell.json` и `cli.json` (если их ещё нет),
 чтобы caelestia не дублировала и не ломала то, что уже есть:
@@ -255,6 +256,23 @@ bash tools/caelestia-install.sh
 ```
 Скрипт собирает из AUR caelestia-shell, caelestia-cli и их AUR-зависимости, а в PKGBUILD оболочки
 меняет зависимость `quickshell-git` на `quickshell`.
+
+### silere
+
+[silere-shell](https://github.com/s3rven/silere-shell) — тонкая панель с одним меню (клик по активному
+столу), уведомлениями и OSD громкости. Нужны Quickshell 0.3.2+ и Qt 6.10+. Поставить:
+```
+git clone --branch v1.13.0 --depth 1 https://github.com/s3rven/silere-shell ~/.config/silere-shell
+```
+Её `install.sh` не запускать: он дописывает в hyprland.lua свой автозапуск, а панель тут запускает `hypr-bar`.
+
+При первом переключении пишется `~/.config/silere-shell/settings.json` (если его ещё нет):
+- ночной свет — провайдер `wlsunset`, которого тут нет: иначе переключатель в её меню убивал бы
+  `hyprsunset`, которым управляет `hypr-nightlight`;
+- плашки EN/RU и «какой стол» скрыты (они оформлены под mako), раскладка показана в панели.
+
+Уведомление, пришедшее, пока панель перезапускается, будит mako через D-Bus, и он забирает их себе —
+поэтому `hypr-bar` перед запуском silere его завершает. Папки silere нет — запустится своя панель.
 
 ## Нехватка памяти (earlyoom)
 

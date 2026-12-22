@@ -4,13 +4,17 @@
 #   caelestia — caelestia-shell (github.com/caelestia-dots/shell): её панель, лаунчер,
 #               уведомления, меню выключения; остальное (Super+V, Alt+Пробел, обои) — как было
 #
+#   silere    — silere-shell (github.com/s3rven/silere-shell): её панель, меню, уведомления и OSD;
+#               лаунчер, меню выключения, блокировка, обои и все клавиши — свои, как в default
+#
 #   hypr-profile              показать текущий
 #   hypr-profile caelestia    переключить (сразу, без выхода из сеанса)
+#   hypr-profile silere
 #   hypr-profile default      вернуть своё
 #
 # Выбор хранится в ~/.config/hypr/profile. Его читают hypr-bar (что запустить панелью),
 # hyprland.lua (mako и клавиши) и hypr-tray-guard. Файлы профилей друг друга не трогают:
-# caelestia живёт в ~/.config/caelestia, своё — в ~/.config/quickshell, ~/.config/mako.
+# caelestia живёт в ~/.config/caelestia, silere — в ~/.config/silere-shell, своё — в ~/.config/quickshell, ~/.config/mako.
 set -u
 file=$HOME/.config/hypr/profile
 current=$(cat "$file" 2>/dev/null | tr -d '[:space:]'); current=${current:-default}
@@ -20,9 +24,12 @@ has_caelestia() {
         || [ -d "$HOME/.config/quickshell/caelestia" ]
 }
 
+silere_dir=$HOME/.config/silere-shell
+has_silere() { [ -f "$silere_dir/shell.qml" ] && [ -x "$silere_dir/scripts/silere" ]; }
+
 if [ $# -eq 0 ]; then
     echo "профиль: $current"
-    printf 'есть: default'; has_caelestia && printf ', caelestia'; echo
+    printf 'есть: default'; has_caelestia && printf ', caelestia'; has_silere && printf ', silere'; echo
     has_caelestia || echo "caelestia не установлена: bash ~/hypr-dotfiles-main/tools/caelestia-install.sh"
     exit 0
 fi
@@ -69,7 +76,24 @@ JSON
 }
 JSON
         fi ;;
-    *) echo "неизвестный профиль: $new (default | caelestia)" >&2; exit 1 ;;
+    silere)
+        has_silere || { echo "silere не установлена: git clone https://github.com/s3rven/silere-shell ~/.config/silere-shell" >&2; exit 1; }
+        # первый запуск — свои настройки поверх умолчаний silere (дальше их меняет её меню Settings):
+        #  - ночной свет: провайдер, которого тут нет, — чтобы её переключатель не убивал hyprsunset,
+        #    которым управляет hypr-nightlight;
+        #  - плашки EN/RU и «какой стол» шлются уведомлениями под оформление mako — здесь они были бы
+        #    карточками в углу, поэтому скрыты, а раскладка показана в панели
+        if [ ! -e "$silere_dir/settings.json" ]; then
+            cat > "$silere_dir/settings.json" <<'JSON'
+{
+  "__version": 8,
+  "nightLightProvider": "wlsunset",
+  "notifMutedApps": "hypr-layout-osd,hypr-ws-osd",
+  "barShowKeyboard": true
+}
+JSON
+        fi ;;
+    *) echo "неизвестный профиль: $new (default | caelestia | silere)" >&2; exit 1 ;;
 esac
 [ "$new" = "$current" ] && { echo "уже $new"; exit 0; }
 
@@ -79,7 +103,7 @@ echo "$new" > "$file"
 [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || { echo "профиль $new — применится при следующем входе в Hyprland"; exit 0; }
 
 # уведомления: имя org.freedesktop.Notifications может держать только один
-[ "$new" = caelestia ] && pkill -x mako
+[ "$new" != default ] && pkill -x mako
 # панель: hypr-respawn сразу перезапустит hypr-bar, а тот запустит панель нового профиля
 pkill -x quickshell; pkill -x qs; pkill -x waybar
 [ "$new" = default ] && { sleep 1; pgrep -x mako >/dev/null || setsid -f mako >/dev/null 2>&1; }

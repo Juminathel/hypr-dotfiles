@@ -313,7 +313,7 @@ def layout_osd(lines):
         if text == osd["last"] and now - osd["t"] < 0.3:
             continue
         osd["last"], osd["t"] = text, now
-        r = subprocess.run(["notify-send", "-a", OSD_APP, "-p", "-r", osd["id"], "-t", "700", text],
+        r = subprocess.run(["notify-send", "-e", "-a", OSD_APP, "-p", "-r", osd["id"], "-t", "700", text],
                            capture_output=True, text=True)
         osd["id"] = r.stdout.strip() or "0"
 

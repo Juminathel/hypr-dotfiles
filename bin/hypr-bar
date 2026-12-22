@@ -6,6 +6,13 @@
 if [ "$(tr -d '[:space:]' < "$HOME/.config/hypr/profile" 2>/dev/null)" = caelestia ]; then
     exec quickshell -c caelestia -n
 fi
+# Профиль silere — silere-shell из ~/.config/silere-shell. Папки нет — просто запустится своя панель.
+silere=$HOME/.config/silere-shell
+if [ "$(tr -d '[:space:]' < "$HOME/.config/hypr/profile" 2>/dev/null)" = silere ] && [ -f "$silere/shell.qml" ]; then
+    # mako по D-Bus оживает сам от любого уведомления, пока панели нет, и забирает их себе
+    pkill -x mako
+    exec "$silere/scripts/silere" run
+fi
 choice=$(cat "$HOME/.config/hypr/bar" 2>/dev/null)
 if [ -z "$choice" ]; then
     if command -v quickshell >/dev/null; then choice=quickshell; else choice=waybar; fi

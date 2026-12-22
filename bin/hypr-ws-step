@@ -30,4 +30,4 @@ text=$(hyprctl -j activeworkspace | jq -r --argjson all "$(hyprctl -j workspaces
 idf=${XDG_RUNTIME_DIR:-/tmp}/hypr-ws-osd.id
 id=$(cat "$idf" 2>/dev/null || echo 0)
 # разметку mako понимает только в теле уведомления (format=%b), заголовок «Стол» не показывается
-notify-send -a hypr-ws-osd -p -r "${id:-0}" -t 700 "Стол" "$text" >"$idf" 2>/dev/null
+notify-send -e -a hypr-ws-osd -p -r "${id:-0}" -t 700 "Стол" "$text" >"$idf" 2>/dev/null

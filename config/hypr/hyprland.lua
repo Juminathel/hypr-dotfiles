@@ -32,7 +32,8 @@ local function bar_choice()
 end
 
 -- профиль оболочки (~/.config/hypr/profile, переключает ~/.local/bin/hypr-profile):
--- default — своя панель + mako + fuzzel; caelestia — оболочка caelestia-shell
+-- default — своя панель + mako + fuzzel; caelestia — оболочка caelestia-shell;
+-- silere — silere-shell (панель и уведомления её, лаунчер и клавиши свои)
 local function profile()
     local f = io.open(CFG .. "/profile", "r")
     if f then
@@ -140,8 +141,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "kitty-monitor-font")
     -- Панель Alt+Tab держится запущенной, чтобы появляться без задержки
     hl.exec_cmd(BIN .. "hypr-respawn " .. BIN .. "hypr-alttab daemon")
-    -- уведомления: у caelestia свои (см. hypr-profile)
-    if PROFILE ~= "caelestia" then hl.exec_cmd("mako") end
+    -- уведомления: у caelestia и silere свои (см. hypr-profile)
+    if PROFILE ~= "caelestia" and PROFILE ~= "silere" then hl.exec_cmd("mako") end
     -- Обои живые: waywallen (Flathub) рисует, waywallen-layer-shell выводит на экран
     -- (README, «Живые обои»). Вернуть статичные: эти две строки закомментировать, hyprpaper — раскомментировать.
     hl.exec_cmd("flatpak run --branch=stable --arch=x86_64 --command=waywallen org.waywallen.waywallen --no-ui")
@@ -759,6 +760,8 @@ hl.layer_rule({ name = "blur-qs-bar",        match = { namespace = "qs-bar" },  
 -- без анимации: плашка EN/RU (тоже уведомление mako) появляется сразу
 hl.layer_rule({ name = "blur-notifications", match = { namespace = "notifications" }, blur = true, ignore_alpha = 0.3, no_anim = true })
 hl.layer_rule({ name = "blur-launcher",      match = { namespace = "launcher" },      blur = true, ignore_alpha = 0.3 })
+-- профиль silere: свои окошки она анимирует сама
+hl.layer_rule({ name = "silere-no-anim",     match = { namespace = "^silere-.*$" },   no_anim = true })
 
 --------------------------------
 --- ЛОКАЛЬНЫЕ ПЕРЕОПРЕДЕЛЕНИЯ ---
