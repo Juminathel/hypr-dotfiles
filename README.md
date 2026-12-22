@@ -28,6 +28,7 @@ hypr-dotfiles/
 ├── wallpapers/           → ~/Pictures/wallpapers
 ├── face.png              → ~/.face        аватар (SDDM)
 ├── laptop-only/          → ~/.local/bin только на ноутбуке (выбор GPU, nv, hypr-check)
+├── docs/wol-bot.md      план: включать ПК из Telegram с выбором Arch / Windows, см. ниже
 ├── tools/ani2xcur.py     конвертер курсоров Windows (.ani/.cur) → XCursor, им сделан Furina
 ├── tools/snapper-setup.sh  снимки системы перед обновлениями (snapper + grub-btrfs), см. ниже
 ├── tools/earlyoom-setup.sh  защита от зависания при нехватке памяти, см. ниже
@@ -267,6 +268,11 @@ Hyprland, панель и звук он не трогает. Что убито: 
 
 systemd-oomd здесь не подходит: Hyprland запущен без uwsm, все программы в одной cgroup сессии,
 а oomd убивает cgroup целиком — то есть вместе с Hyprland.
+
+## Включение ПК из Telegram (план)
+
+Бот на роутере с OpenWrt будит домашний ПК по сети и выбирает, что загрузить: `/arch` или `/windows`.
+Пока это только инструкция, `install.sh` ничего из неё не ставит: [docs/wol-bot.md](docs/wol-bot.md).
 
 ## Грабли, на которые уже наступили (чтобы не наступать снова)
 
