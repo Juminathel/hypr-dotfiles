@@ -32,6 +32,9 @@ aur python-materialyoucolor
 aur qt6-m3shapes-git
 aur libcava
 aur ttf-rubik-vf
+# с caelestia-cli 2.0: общая библиотека и TUI, обе только в AUR
+aur ftxui
+aur caelestia-lib
 aur caelestia-cli
 aur caelestia-shell "s/'quickshell-git'/'quickshell'/"
 # сами оболочка и cli — не «зависимости»: чтобы pacman -Qdt не предлагал их удалить
