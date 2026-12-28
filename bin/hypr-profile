@@ -57,21 +57,26 @@ case $new in
     "apps": { "explorer": ["dolphin"], "audio": ["pavucontrol"] }
   },
   "bar": { "tray": { "hiddenIcons": ["Steam"] } },
-  "services": { "weatherUnits": "Celsius", "clockFormat": "TwentyFourHour" },
-  "paths": { "wallpaperDir": "~/Pictures/wallpapers" }
+  "services": { "weatherUnits": "Celsius", "clockFormat": "TwentyFourHour" }
 }
 JSON
         fi
         # caelestia-cli при смене цветовой схемы переписывает чужие конфиги (fuzzel.ini, gtk.css,
-        # htoprc, cava, цвета открытых терминалов…) — выключено: цвета меняются только в самой оболочке
-        if [ ! -e "$HOME/.config/caelestia/cli.json" ]; then
-            cat > "$HOME/.config/caelestia/cli.json" <<'JSON'
+        # htoprc, cava, цвета открытых терминалов…) — выключено: цвета меняются только в самой оболочке.
+        # caelestia-cli 2.0+ читает config.json (theme.targets), старый cli.json (enable*) — уже нет;
+        # папка обоев тоже переехала сюда из shell.json (paths.wallpaperDir → wallpapersDir)
+        if [ ! -e "$HOME/.config/caelestia/config.json" ]; then
+            mkdir -p "$HOME/.config/caelestia"
+            cat > "$HOME/.config/caelestia/config.json" <<'JSON'
 {
+  "paths": { "wallpapersDir": "~/Pictures/wallpapers" },
   "theme": {
-    "enableTerm": false, "enableHypr": false, "enableDiscord": false, "enableSpicetify": false,
-    "enablePandora": false, "enableFuzzel": false, "enableBtop": false, "enableNvtop": false,
-    "enableHtop": false, "enableGtk": false, "enableQt": false, "enableWarp": false,
-    "enableChromium": false, "enableZed": false, "enableCava": false
+    "targets": {
+      "terminal": false, "hypr": false, "discord": false, "spicetify": false,
+      "pandora": false, "fuzzel": false, "btop": false, "nvtop": false,
+      "htop": false, "gtk": false, "qt": false, "warp": false,
+      "chromium": false, "zed": false, "cava": false
+    }
   }
 }
 JSON

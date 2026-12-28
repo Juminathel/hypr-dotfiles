@@ -4,7 +4,7 @@
 Обои рисует waywallen, caelestia свои не рисует (wallpaperEnabled: false). Чтобы её схема
 «dynamic» (Material You) всё равно брала цвета с обоев, сюда передаётся превью текущих
 живых обоев: waywallen пишет номер обоев в config.toml (last_wallpaper), путь к превью —
-в своей базе. Превью отдаётся `caelestia wallpaper -f` — картинка на экране не меняется,
+в своей базе. Превью отдаётся `caelestia wallpaper set` — картинка на экране не меняется,
 пересчитываются только цвета (и только если схема dynamic: caelestia scheme set -n dynamic).
 
   hypr-wall-sync          один раз
@@ -62,8 +62,9 @@ def sync():
             return          # уже эти обои
     except OSError:
         pass
-    subprocess.run(["caelestia", "wallpaper", "-f", preview], check=False,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # stderr не глушить: иначе поломка после обновления caelestia-cli незаметна
+    subprocess.run(["caelestia", "wallpaper", "set", preview], check=False,
+                   stdout=subprocess.DEVNULL)
 
 
 def daemon():

@@ -232,23 +232,33 @@ hypr-profile default      # вернуть своё
 | Super+D | fuzzel | лаунчер caelestia | fuzzel |
 | Super+Escape | hypr-power | меню выключения caelestia | hypr-power |
 
-При первом переключении пишутся `~/.config/caelestia/shell.json` и `cli.json` (если их ещё нет),
+При первом переключении пишутся `~/.config/caelestia/shell.json` и `config.json` (если их ещё нет),
 чтобы caelestia не дублировала и не ломала то, что уже есть:
 - свои обои не рисует — остаются живые (waywallen);
 - свой таймер бездействия выключен (у неё: блокировка через 3 мин, экран 5, сон с гибернацией 10) —
   блокирует и гасит экран hypridle + hyprlock, как в своём профиле;
 - программы — Dolphin и pavucontrol (у неё по умолчанию thunar и pwvucontrol);
 - caelestia-cli при смене цветовой схемы не переписывает fuzzel.ini, gtk.css, htoprc, цвета терминалов
-  и т.п. — цвета меняются только в самой оболочке.
+  и т.п. — цвета меняются только в самой оболочке;
+- папка обоев для её меню — `~/Pictures/wallpapers`.
+
+Нужна caelestia-cli 2.0+. До 2.0 запрет перезаписи тем лежал в `cli.json` (`enableGtk` и т.д.), теперь
+он в `config.json` (`theme.targets`), а `cli.json` для тем не читается: без `config.json` первая же смена
+схемы или обоев перезапишет свои конфиги. Папка обоев тоже переехала: `paths.wallpaperDir` в `shell.json`
+→ `paths.wallpapersDir` в `config.json`.
 
 Обои в профиле caelestia остаются живыми (waywallen), а цвета caelestia берутся с них:
 `hypr-wall-sync` следит за сменой обоев в waywallen и отдаёт caelestia превью текущих — картинка
 на экране не меняется, пересчитываются цвета оболочки. Работает, когда схема `dynamic`:
 ```
-caelestia scheme set -n dynamic            # цвета по обоям (вариант: -v vibrant / expressive / …)
+caelestia scheme set -n dynamic            # цвета по обоям
+caelestia scheme set -f vibrant            # вариант dynamic: vibrant / expressive / … (scheme list -f)
 caelestia scheme set -n catppuccin -f mocha  # или любая готовая палитра — тогда обои не влияют
 ```
-Схема красит только саму оболочку: терминалы, fuzzel и GTK-программы не трогаются (cli.json).
+При смене обоев вариант и светлая/тёмная тема подбираются по ним заново. Чтобы выбранное вручную
+не сбрасывалось, добавить в `config.json`: `"scheme": { "smart": { "mode": false, "flavour": false } }`.
+
+Схема красит только саму оболочку: терминалы, fuzzel и GTK-программы не трогаются (`config.json`).
 
 Установка — на своём quickshell, без замены на `quickshell-git` (AUR-помощник не нужен):
 ```

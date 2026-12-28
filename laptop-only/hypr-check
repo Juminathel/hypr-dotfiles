@@ -40,7 +40,8 @@ echo "=== мониторы ==="
 hyprctl monitors | awk '/^Monitor/{m=$2} /@/ && m{print "  " m "  " $1; m=""}'
 echo
 echo "=== фоновые процессы ==="
-chk() { printf "  %-28s %s\n" "$1" "$(pgrep -u "$(id -u)" -x "$2" >/dev/null && echo работает || echo 'НЕ ЗАПУЩЕН')"; }
+# по началу командной строки, а не -x: имя процесса ядро обрезает до 15 символов
+chk() { printf "  %-28s %s\n" "$1" "$(pgrep -u "$(id -u)" -f "^([^ ]*/)?$2( |\$)" >/dev/null && echo работает || echo 'НЕ ЗАПУЩЕН')"; }
 bar=$(cat ~/.config/hypr/bar 2>/dev/null | tr -d '[:space:]')
 [ -z "$bar" ] && { [ -x /usr/bin/quickshell ] && bar=quickshell || bar=waybar; }
 chk "панель ($bar)" "$bar"
@@ -51,6 +52,6 @@ if grep -qE '^\s*hl\.exec_cmd\("flatpak run .*waywallen' ~/.config/hypr/hyprland
 else
     chk "обои (hyprpaper)" hyprpaper
 fi
-chk "polkit (окно пароля)" polkit-kde-auth
+chk "polkit (окно пароля)" polkit-kde-authentication-agent-1
 chk "портал Hyprland" xdg-desktop-portal-hyprland
 chk "история буфера (wl-paste)" wl-paste
