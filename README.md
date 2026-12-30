@@ -130,7 +130,7 @@ hyprpm enable hyprexpo
 | Super+h j k l (+Shift / +Ctrl) | фокус / переставить окно / размер |
 | Super+F, Super+Shift+V, Super+P, Super+T | на весь экран, плавающее, псевдотайлинг, направление деления |
 | Super+Space | раскладка EN/RU (плашка по центру) |
-| Print, Super+Shift+S / Super+Print | область в буфер / в файл |
+| Print, Super+Shift+S, Super+Print / Shift+Print | снимок области / всего экрана: в буфер и в файл (`~/Pictures/Снимки экрана`) |
 | Super+Escape / Super+Shift+Escape | меню питания / заблокировать |
 | Ctrl+Shift+Esc | btop |
 | **Super+/** | шпаргалка со всеми клавишами |

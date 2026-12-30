@@ -495,9 +495,11 @@ bind(mainMod, "mouse:272", hl.dsp.window.drag(),   { mouse = true })
 bind(mainMod, "mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Скриншоты
-local shot_area = [[grim -g "$(slurp)" - | wl-copy]]
-local shot_full = [[grim - | wl-copy]]
-local shot_file = [[grim -g "$(slurp)" ~/Pictures/$(date +%Y-%m-%d_%H-%M-%S).png]]
+-- каждый снимок идёт и в файл, и в буфер; отмена выделения (Esc) ничего не создаёт
+local shot_save = [[d=~/Pictures/"Снимки экрана"; mkdir -p "$d"; f="$d/$(date +%Y-%m-%d_%H-%M-%S).png"; ]]
+local shot_area = [[g=$(slurp) || exit; ]] .. shot_save .. [[grim -g "$g" "$f" && wl-copy -t image/png < "$f"]]
+local shot_full = shot_save .. [[grim "$f" && wl-copy -t image/png < "$f"]]
+local shot_file = shot_area
 bind("",      "Print", exec(shot_area))
 bind("SHIFT", "Print", exec(shot_full))
 bind(mainMod, "Print", exec(shot_file))
@@ -505,7 +507,7 @@ bind(mainMod, "Print", exec(shot_file))
 bind("",      "Pause", exec(shot_area))
 bind("SHIFT", "Pause", exec(shot_full))
 bind(mainMod, "Pause", exec(shot_file))
-bind(mainMod .. " + SHIFT", "S", exec(shot_area))   -- как в Windows: область в буфер
+bind(mainMod .. " + SHIFT", "S", exec(shot_area))   -- как в Windows: область в буфер и в файл
 bind(mainMod .. " + SHIFT", "P", exec("hyprpicker -a"))
 
 -- btop как диспетчер задач в Windows; повторное нажатие закрывает
