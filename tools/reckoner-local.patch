@@ -1,0 +1,444 @@
+diff --git a/quickshell/Bar.qml b/quickshell/Bar.qml
+index 21d3e48..c84ba92 100644
+--- a/quickshell/Bar.qml
++++ b/quickshell/Bar.qml
+@@ -36,6 +36,9 @@ PanelWindow {
+     // caps lock state, read from the main keyboard via hyprctl
+     property bool capsLock: false
+ 
++    // раскладка (us/ru) — из того же ответа hyprctl
++    property string kbLayout: ""
++
+     // battery state, read from /sys/class/power_supply/BAT* (laptops only)
+     property bool batteryPresent: false
+     property bool batteryCharging: false
+@@ -84,7 +87,7 @@ PanelWindow {
+ 
+     // when a right-side panel (gruvbox column, 380px) is open, pull the
+     // bar's right edge out of the way with the same slide timing
+-    margins.right: shell.sidePanelOpen ? 380 : 0
++    margins.right: shell.sidePanelOpen && bar.screen?.name === shell.panelScreen?.name ? 380 : 0
+     Behavior on margins.right {
+         NumberAnimation {
+             duration: 200
+@@ -141,7 +144,7 @@ PanelWindow {
+     }
+ 
+     function flowAction(cmd) {
+-        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/flowstate.sh", cmd]);
++        Quickshell.execDetached(["bash", Quickshell.shellDir + "/../hypr/flowstate.sh", cmd]);
+     }
+ 
+     // flowstate: reads "phase seconds [paused]" from flowstate.sh's state file
+@@ -168,6 +171,8 @@ PanelWindow {
+                     var kbs = JSON.parse(text).keyboards || [];
+                     var main = kbs.find(k => k.main) || kbs[0];
+                     bar.capsLock = !!(main && main.capsLock);
++                    const names = (main?.layout ?? "").split(",");
++                    bar.kbLayout = (names[main?.active_layout_index] ?? names[0] ?? "").trim();
+                 } catch (e) {
+                     bar.capsLock = false;
+                 }
+@@ -175,6 +180,14 @@ PanelWindow {
+         }
+     }
+ 
++    Connections {
++        target: Hyprland
++        function onRawEvent(event) {
++            if (event.name === "activelayout")
++                capsProbe.running = true;
++        }
++    }
++
+     // instant refresh when hyprland sees the Caps Lock key; the timer is a
+     // slow fallback in case a press is missed
+     Connections {
+@@ -364,19 +377,6 @@ PanelWindow {
+             anchors.verticalCenter: parent.verticalCenter
+             spacing: 10
+ 
+-            // Scratchpad-aware focused workspace. When a special workspace
+-            // (id < 0) is toggled on top, keep the underlying workspace's
+-            // pill lit so the bar looks unchanged.
+-            property int focusedRegularWs: 1
+-
+-            Connections {
+-                target: Hyprland
+-                function onFocusedWorkspaceChanged() {
+-                    const id = Hyprland.focusedWorkspace?.id;
+-                    if (id > 0) leftGroup.focusedRegularWs = id;
+-                }
+-            }
+-
+             // Arch Linux mark -> Fuzzel app launcher
+             Rectangle {
+                 id: logoBox
+@@ -406,25 +406,27 @@ PanelWindow {
+                 }
+             }
+ 
+-            // workspaces 1-4
++            // столы этого монитора; 11–20 (второй монитор) подписаны 1–10, как в своей панели
+             Row {
+                 anchors.verticalCenter: parent.verticalCenter
+                 spacing: 4
+ 
+                 Repeater {
+-                    model: [1, 2, 3, 4, 5]
++                    model: Hyprland.workspaces.values
++                        .filter(w => w.id > 0 && !!w.monitor && w.monitor.name === bar.screen?.name)
++                        .sort((a, b) => a.id - b.id)
+ 
+                     delegate: Item {
+                         id: wsPill
+-                        required property int modelData
+-                        readonly property bool focused: leftGroup.focusedRegularWs === wsPill.modelData
++                        required property var modelData
++                        readonly property bool focused: wsPill.modelData.active
+ 
+                         width: 14
+                         height: 19
+ 
+                         Text {
+                             anchors.centerIn: parent
+-                            text: wsPill.modelData
++                            text: wsPill.modelData.id > 10 ? wsPill.modelData.id - 10 : wsPill.modelData.id
+                             color: wsPill.focused ? "#b0a187" : bar.pal.muted
+                             font.family: bar.pal.font
+                             font.pixelSize: 11
+@@ -436,7 +438,7 @@ PanelWindow {
+                             anchors.fill: parent
+                             hoverEnabled: true
+                             cursorShape: Qt.PointingHandCursor
+-                            onClicked: Hyprland.dispatch("hl.dsp.focus({workspace = \"" + wsPill.modelData + "\"})")
++                            onClicked: Hyprland.dispatch("hl.dsp.focus({workspace = \"" + wsPill.modelData.id + "\"})")
+                         }
+                     }
+                 }
+@@ -506,7 +508,7 @@ PanelWindow {
+             Text {
+                 id: clockText
+                 anchors.verticalCenter: parent.verticalCenter
+-                text: Qt.formatDateTime(clock.date, "h:mm AP")
++                text: Qt.formatDateTime(clock.date, "HH:mm")
+                 color: bar.pal.muted
+                 font.family: bar.pal.font
+                 font.pixelSize: 12
+@@ -537,6 +539,28 @@ PanelWindow {
+             anchors.verticalCenter: parent.verticalCenter
+             spacing: 12
+ 
++            Tray {
++                win: bar
++                pal: bar.pal
++                anchors.verticalCenter: parent.verticalCenter
++            }
++
++            // раскладка; щелчок — следующая
++            Text {
++                anchors.verticalCenter: parent.verticalCenter
++                visible: bar.kbLayout !== ""
++                text: bar.kbLayout
++                color: bar.pal.muted
++                font.family: bar.pal.font
++                font.pixelSize: 11
++
++                MouseArea {
++                    anchors.fill: parent
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "current", "next"])
++                }
++            }
++
+             // battery charging indicator: laptops only; fixed width on laptops
+             // so the bar does not jump
+             Item {
+diff --git a/quickshell/FlowstatePanel.qml b/quickshell/FlowstatePanel.qml
+index 4c9e71b..1fa25ac 100644
+--- a/quickshell/FlowstatePanel.qml
++++ b/quickshell/FlowstatePanel.qml
+@@ -123,7 +123,7 @@ SidePanelWindow {
+                 flowPanel.paused = false;
+             }
+         }
+-        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/flowstate.sh", cmd]);
++        Quickshell.execDetached(["bash", Quickshell.shellDir + "/../hypr/flowstate.sh", cmd]);
+         // arm the lockout AFTER the optimistic flip above, so the pending
+         // expectation matches what the user now sees
+         flowPanel.pendingPhase = flowPanel.phase;
+diff --git a/quickshell/Gruvbox.qml b/quickshell/Gruvbox.qml
+index 2005e4d..395331f 100644
+--- a/quickshell/Gruvbox.qml
++++ b/quickshell/Gruvbox.qml
+@@ -12,7 +12,7 @@ QtObject {
+     readonly property color muted: "#a89984"   // fg4
+     readonly property color accent: "#78824b"  // olive accent
+ 
+-    readonly property string font: "JetBrains Mono"
++    readonly property string font: "JetBrainsMono Nerd Font"
+     readonly property int barHeight: 30
+     readonly property int panelWidth: 380
+ }
+diff --git a/quickshell/Miasma.qml b/quickshell/Miasma.qml
+index 6d4754f..d4a699f 100644
+--- a/quickshell/Miasma.qml
++++ b/quickshell/Miasma.qml
+@@ -24,6 +24,6 @@ QtObject {
+     readonly property color aqua: "#c9a554"     // miasma cyan
+     readonly property color orange: "#b36d43"
+ 
+-    readonly property string font: "JetBrains Mono"
++    readonly property string font: "JetBrainsMono Nerd Font"
+     readonly property int barHeight: 30
+ }
+\ No newline at end of file
+diff --git a/quickshell/Notifications.qml b/quickshell/Notifications.qml
+index e94973a..bb72f3a 100644
+--- a/quickshell/Notifications.qml
++++ b/quickshell/Notifications.qml
+@@ -75,6 +75,10 @@ PanelWindow {
+         imageSupported: true
+ 
+         onNotification: (n) => {
++            // плашки EN/RU и «какой стол» сделаны под mako; здесь раскладка и столы видны в панели
++            if (n.appName === "hypr-layout-osd" || n.appName === "hypr-ws-osd")
++                return;
++
+             n.tracked = true;
+ 
+             if (n.closed) {
+diff --git a/quickshell/Tray.qml b/quickshell/Tray.qml
+new file mode 100644
+index 0000000..f0a968b
+--- /dev/null
++++ b/quickshell/Tray.qml
+@@ -0,0 +1,73 @@
++import QtQuick
++import Quickshell
++import Quickshell.Widgets
++import Quickshell.Services.SystemTray
++
++// Трей (в оригинале Reckoner его нет). Перенесён из своей панели (~/.config/quickshell/Tray.qml):
++// ЛКМ — открыть программу, ПКМ — её меню, СКМ — второе действие, колесо — прокрутка.
++Row {
++    id: root
++    required property var win      // окно панели — от него открываются меню
++    required property var pal
++    spacing: 8
++    // Steam регистрирует значок дважды (id "steam" и "Steam" через xembedsniproxy) — второй прячем
++    readonly property var items: SystemTray.items.values.filter(i => i.id !== "Steam")
++    visible: items.length > 0
++
++    Repeater {
++        model: root.items
++
++        delegate: MouseArea {
++            id: item
++            required property SystemTrayItem modelData
++            implicitWidth: 14
++            implicitHeight: 19
++            hoverEnabled: true
++            cursorShape: Qt.PointingHandCursor
++            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
++
++            onClicked: mouse => {
++                if (mouse.button === Qt.MiddleButton) modelData.secondaryActivate()
++                else if (mouse.button === Qt.RightButton || modelData.onlyMenu) {
++                    if (!modelData.hasMenu) return
++                    const p = item.mapToItem(root.win.contentItem, 0, item.height)
++                    modelData.display(root.win, p.x, p.y + 8)
++                } else modelData.activate()
++            }
++            onWheel: wheel => modelData.scroll(wheel.angleDelta.y / 120, false)
++
++            // у blueman старые цветные PNG — вместо них плоский значок
++            readonly property string glyph: {
++                const icon = modelData.icon
++                if (!icon.includes("blueman")) return ""
++                return icon.includes("disabled") ? "󰂲" : icon.includes("active") ? "󰂱" : "󰂯"
++            }
++            Text {
++                anchors.centerIn: parent
++                visible: item.glyph !== ""
++                text: item.glyph
++                color: root.pal.muted
++                opacity: item.containsMouse ? 1 : 0.8
++                font.family: root.pal.font
++                font.pixelSize: 14
++            }
++            IconImage {
++                anchors.centerIn: parent
++                visible: item.glyph === ""
++                opacity: item.containsMouse ? 1 : 0.6
++                implicitSize: 14
++                source: {
++                    let icon = item.modelData.icon
++                    if (icon.includes("?path=")) {
++                        const [name, path] = icon.split("?path=")
++                        icon = `file://${path}/${name.slice(name.lastIndexOf("/") + 1)}`
++                    }
++                    // flatpak шлёт путь внутри своей песочницы — берём значок по имени
++                    if (icon.startsWith("file:///app/") || icon.startsWith("/app/"))
++                        icon = Quickshell.iconPath(icon.slice(icon.lastIndexOf("/") + 1), "application-x-executable")
++                    return icon
++                }
++            }
++        }
++    }
++}
+diff --git a/quickshell/Wallpaper.qml b/quickshell/Wallpaper.qml
+index aad049c..d95f3d3 100644
+--- a/quickshell/Wallpaper.qml
++++ b/quickshell/Wallpaper.qml
+@@ -77,6 +77,8 @@ PanelWindow {
+         bottom: true
+     }
+ 
++    // свои обои — только если их выбрали в её переключателе; иначе видны живые (waywallen)
++    visible: wallpaper.currentPath.length > 0
+     color: pal.bg0
+     exclusionMode: ExclusionMode.Ignore
+     WlrLayershell.layer: WlrLayer.Background
+diff --git a/quickshell/WallpaperSwitcher.qml b/quickshell/WallpaperSwitcher.qml
+index d6cb068..7f7d6c4 100644
+--- a/quickshell/WallpaperSwitcher.qml
++++ b/quickshell/WallpaperSwitcher.qml
+@@ -20,7 +20,7 @@ SidePanelWindow {
+     readonly property string configHome: (Quickshell.env("XDG_CONFIG_HOME") || "").length > 0
+         ? Quickshell.env("XDG_CONFIG_HOME")
+         : Quickshell.env("HOME") + "/.config"
+-    readonly property string wallDir: picker.configHome + "/quickshell/wallpapers"
++    readonly property string wallDir: Quickshell.shellDir + "/wallpapers"
+ 
+     property var images: []
+     property int selected: 0
+diff --git a/quickshell/shell.qml b/quickshell/shell.qml
+index 4f0b12d..7e6bd9f 100644
+--- a/quickshell/shell.qml
++++ b/quickshell/shell.qml
+@@ -1,6 +1,9 @@
++//@ pragma UseQApplication
++//@ pragma IconTheme breeze-dark
+ import Quickshell
+ import Quickshell.Io
+ import Quickshell.Wayland
++import Quickshell.Hyprland
+ import QtQuick
+ 
+ // Root of Narla's shell: wallpaper + bar + right-edge panels.
+@@ -31,7 +34,20 @@ ShellRoot {
+ 
+     readonly property bool sidePanelOpen: calendarOpen || clipboardOpen || emojiOpen || launcherOpen || systemMenuOpen || notificationCenterOpen || mprisOpen || wifiOpen || audioOpen || flowstateOpen || sysmonOpen || wallpaperOpen
+ 
++    // боковые панели открываются на том мониторе, где сейчас работаешь
++    property var panelScreen: Quickshell.screens[0]
++
++    function focusedScreen() {
++        const name = Hyprland.focusedMonitor?.name;
++        for (let i = 0; i < Quickshell.screens.length; i++)
++            if (Quickshell.screens[i].name === name)
++                return Quickshell.screens[i];
++        return Quickshell.screens[0];
++    }
++
+     function closeAllBut(which) {
++        if (which !== "")
++            panelScreen = focusedScreen();
+         calendarOpen = which === "calendar";
+         clipboardOpen = which === "clipboard";
+         emojiOpen = which === "emoji";
+@@ -107,63 +123,83 @@ ShellRoot {
+         id: wallpaperSurface
+     }
+ 
+-    Bar {
+-        shell: root
++    // панель на каждом мониторе (в оригинале — на одном)
++    Variants {
++        model: Quickshell.screens
++
++        Bar {
++            required property var modelData
++            screen: modelData
++            shell: root
++        }
+     }
+ 
+     Calendar {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     EmojiPicker {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     Notifications {
+         id: notifications
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     NotificationCenter {
+         shell: root
++        screen: root.panelScreen
+         historyModel: notifications.historyModel
+     }
+ 
+     MprisPanel {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     WifiPanel {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     AudioPanel {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     FlowstatePanel {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     SystemMonitor {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     WallpaperSwitcher {
+         shell: root
++        screen: root.panelScreen
+         wallpaper: wallpaperSurface
+     }
+ 
+     Clipboard {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     Launcher {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     SystemMenu {
+         shell: root
++        screen: root.panelScreen
+     }
+ 
+     // Invisible spacer that reserves the right edge while any right-side panel
+@@ -171,6 +207,7 @@ ShellRoot {
+     // exclusive zones on corner-anchored surfaces, so the panels can't do it
+     // themselves — this one spans top->bottom on the right edge instead.
+     PanelWindow {
++        screen: root.panelScreen
+         anchors {
+             top: true
+             right: true

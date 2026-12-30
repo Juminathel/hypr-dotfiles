@@ -7,14 +7,19 @@
 #   silere    — silere-shell (github.com/s3rven/silere-shell): её панель, меню, уведомления и OSD;
 #               лаунчер, меню выключения, блокировка, обои и все клавиши — свои, как в default
 #
+#   reckoner  — Reckoner-Shell (github.com/Narla7/Reckoner-Shell): тонкая текстовая панель и боковые
+#               панели справа, уведомления, лаунчер (Super+D); остальное своё, обои живые
+#
 #   hypr-profile              показать текущий
 #   hypr-profile caelestia    переключить (сразу, без выхода из сеанса)
 #   hypr-profile silere
+#   hypr-profile reckoner
 #   hypr-profile default      вернуть своё
 #
 # Выбор хранится в ~/.config/hypr/profile. Его читают hypr-bar (что запустить панелью),
 # hyprland.lua (mako и клавиши) и hypr-tray-guard. Файлы профилей друг друга не трогают:
-# caelestia живёт в ~/.config/caelestia, silere — в ~/.config/silere-shell, своё — в ~/.config/quickshell, ~/.config/mako.
+# caelestia живёт в ~/.config/caelestia, silere — в ~/.config/silere-shell,
+# reckoner — в ~/.config/reckoner-shell, своё — в ~/.config/quickshell, ~/.config/mako.
 set -u
 file=$HOME/.config/hypr/profile
 current=$(cat "$file" 2>/dev/null | tr -d '[:space:]'); current=${current:-default}
@@ -26,10 +31,11 @@ has_caelestia() {
 
 silere_dir=$HOME/.config/silere-shell
 has_silere() { [ -f "$silere_dir/shell.qml" ] && [ -x "$silere_dir/scripts/silere" ]; }
+has_reckoner() { [ -f "$HOME/.config/reckoner-shell/quickshell/shell.qml" ]; }
 
 if [ $# -eq 0 ]; then
     echo "профиль: $current"
-    printf 'есть: default'; has_caelestia && printf ', caelestia'; has_silere && printf ', silere'; echo
+    printf 'есть: default'; has_caelestia && printf ', caelestia'; has_silere && printf ', silere'; has_reckoner && printf ', reckoner'; echo
     has_caelestia || echo "caelestia не установлена: bash ~/hypr-dotfiles-main/tools/caelestia-install.sh"
     exit 0
 fi
@@ -98,7 +104,9 @@ JSON
 }
 JSON
         fi ;;
-    *) echo "неизвестный профиль: $new (default | caelestia | silere)" >&2; exit 1 ;;
+    reckoner)
+        has_reckoner || { echo "reckoner не установлена: нет ~/.config/reckoner-shell/quickshell" >&2; exit 1; } ;;
+    *) echo "неизвестный профиль: $new (default | caelestia | silere | reckoner)" >&2; exit 1 ;;
 esac
 [ "$new" = "$current" ] && { echo "уже $new"; exit 0; }
 

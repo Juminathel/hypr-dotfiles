@@ -32,7 +32,8 @@ hypr-dotfiles/
 ├── tools/ani2xcur.py     конвертер курсоров Windows (.ani/.cur) → XCursor, им сделан Furina
 ├── tools/snapper-setup.sh  снимки системы перед обновлениями (snapper + grub-btrfs), см. ниже
 ├── tools/earlyoom-setup.sh  защита от зависания при нехватке памяти, см. ниже
-└── bin/hypr-profile    профили оболочки: своя панель, caelestia или silere, см. ниже
+├── tools/reckoner-local.patch  своя адаптация Reckoner-Shell (профиль reckoner), см. ниже
+└── bin/hypr-profile    профили оболочки: своя панель, caelestia, silere или reckoner, см. ниже
 ```
 
 ## Как в Arch принято с программами
@@ -209,7 +210,7 @@ sudo snapper undochange 12..13       # отменить изменения ме�
 загрузившись, `sudo snapper rollback` и перезагрузка. Ядро лежит в `/boot` (FAT) и в снимки не
 попадает — снимок грузится с текущим ядром. Если сломалось именно ядро, выручит запасное `linux-lts`.
 
-## Профили оболочки (своя / caelestia / silere)
+## Профили оболочки (своя / caelestia / silere / reckoner)
 
 Можно держать рядом вторую оболочку — [caelestia-shell](https://github.com/caelestia-dots/shell)
 (вертикальная панель, рамка вокруг экрана, лаунчер, уведомления, цвета по обоям) — и переключаться,
@@ -219,18 +220,19 @@ sudo snapper undochange 12..13       # отменить изменения ме�
 hypr-profile              # какой сейчас
 hypr-profile caelestia    # переключить сразу, без выхода из сеанса
 hypr-profile silere       # минимальная панель silere-shell
+hypr-profile reckoner     # текстовая панель Reckoner-Shell с боковыми панелями
 hypr-profile default      # вернуть своё
 ```
 
 Выбор — в `~/.config/hypr/profile` (нет файла — `default`). Меняются только панель, уведомления и две
 клавиши; остальное (Super+V, Alt+Пробел, Alt+Tab, живые обои, ночной режим, hypridle) общее.
 
-| | default | caelestia | silere |
-|---|---|---|---|
-| панель | Quickshell `~/.config/quickshell` (или waybar) | `quickshell -c caelestia` | `~/.config/silere-shell` |
-| уведомления | mako | свои у caelestia | свои у silere |
-| Super+D | fuzzel | лаунчер caelestia | fuzzel |
-| Super+Escape | hypr-power | меню выключения caelestia | hypr-power |
+| | default | caelestia | silere | reckoner |
+|---|---|---|---|---|
+| панель | Quickshell `~/.config/quickshell` (или waybar) | `quickshell -c caelestia` | `~/.config/silere-shell` | `~/.config/reckoner-shell` |
+| уведомления | mako | свои у caelestia | свои у silere | свои у reckoner |
+| Super+D | fuzzel | лаунчер caelestia | fuzzel | лаунчер reckoner |
+| Super+Escape | hypr-power | меню выключения caelestia | hypr-power | hypr-power |
 
 При первом переключении пишутся `~/.config/caelestia/shell.json` и `config.json` (если их ещё нет),
 чтобы caelestia не дублировала и не ломала то, что уже есть:
@@ -283,6 +285,27 @@ git clone --branch v1.13.0 --depth 1 https://github.com/s3rven/silere-shell ~/.c
 
 Уведомление, пришедшее, пока панель перезапускается, будит mako через D-Bus, и он забирает их себе —
 поэтому `hypr-bar` перед запуском silere его завершает. Папки silere нет — запустится своя панель.
+
+### reckoner
+
+[Reckoner-Shell](https://github.com/Narla7/Reckoner-Shell) — тонкая текстовая панель, боковые панели справа,
+свои уведомления и лаунчер. Ставится с локальной адаптацией `tools/reckoner-local.patch` (сделана поверх
+коммита `0174dd5`), из папки этого набора:
+```
+git clone https://github.com/Narla7/Reckoner-Shell ~/.config/reckoner-shell
+git -C ~/.config/reckoner-shell checkout -b local 0174dd55fa183fd7335e81fa9c700ffc46246e36
+git -C ~/.config/reckoner-shell apply "$PWD/tools/reckoner-local.patch"
+```
+Её `install.sh` не запускать: панель тут запускает `hypr-bar`, а hyprland.lua свой.
+
+Что меняет патч:
+- панель на каждом мониторе, боковые панели — на том, где фокус;
+- столы этого монитора вместо жёстких 1–5, столы 11–20 подписаны 1–10;
+- трей и раскладка в панели, часы 24 ч;
+- свои обои не рисуются, пока их не выбрали: видны живые (waywallen);
+- плашки EN/RU и «какой стол» не показываются карточками.
+
+Папки reckoner нет — запустится своя панель.
 
 ## Нехватка памяти (earlyoom)
 

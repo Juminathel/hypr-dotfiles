@@ -13,6 +13,12 @@ if [ "$(tr -d '[:space:]' < "$HOME/.config/hypr/profile" 2>/dev/null)" = silere 
     pkill -x mako
     exec "$silere/scripts/silere" run
 fi
+# Профиль reckoner — Reckoner-Shell из ~/.config/reckoner-shell (с локальной адаптацией, см. git log там)
+reckoner=$HOME/.config/reckoner-shell/quickshell
+if [ "$(tr -d '[:space:]' < "$HOME/.config/hypr/profile" 2>/dev/null)" = reckoner ] && [ -f "$reckoner/shell.qml" ]; then
+    pkill -x mako
+    exec quickshell -n -p "$reckoner"
+fi
 choice=$(cat "$HOME/.config/hypr/bar" 2>/dev/null)
 if [ -z "$choice" ]; then
     if command -v quickshell >/dev/null; then choice=quickshell; else choice=waybar; fi
