@@ -7,6 +7,8 @@ hyprlock
 hypridle
 hyprpaper
 hyprpicker
+# hyprsunset — тёплый экран вечером, им управляет hypr-nightlight
+hyprsunset
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 qt5-wayland
