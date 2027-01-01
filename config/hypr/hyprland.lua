@@ -712,7 +712,7 @@ hl.window_rule({
     -- (в ряд по номеру: HDMI первым), и игры через Wine промахиваются мимо экрана
     name = "games-main-monitor",
     match = { class = "^(steam_app_\\d+|steam_proton)$" },
-    monitor = "DP-2",
+    monitor = "desc:Xiaomi Corporation Mi Monitor 6644240009297",   -- Mi Monitor домашнего ПК
 })
 
 hl.window_rule({

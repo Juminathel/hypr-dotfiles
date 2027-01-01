@@ -5,9 +5,11 @@
 --- МОНИТОРЫ ---
 ----------------
 -- Узнать имена и режимы: hyprctl monitors all
--- Mi Monitor 2560x1440 (DP-2) — главный, на нём столы 1–5; HDMI-A-1 1366x768 — слева от него.
--- Поменять местами: HDMI на position = "2560x0", DP-2 на "0x0".
-hl.monitor({ output = "DP-2",     mode = "2560x1440@240", position = "1366x0", scale = 1 })
+-- Mi Monitor 2560x1440 (MAIN) — главный, на нём столы 1–5; HDMI-A-1 1366x768 — слева от него.
+-- Поменять местами: HDMI на position = "2560x0", MAIN на "0x0".
+-- Главный монитор — по модели, а не по разъёму: в другом порту DisplayPort имя меняется (DP-2 -> DP-1).
+local MAIN = "desc:Xiaomi Corporation Mi Monitor 6644240009297"
+hl.monitor({ output = MAIN,       mode = "2560x1440@240", position = "1366x0", scale = 1 })
 hl.monitor({ output = "HDMI-A-1", mode = "preferred",     position = "0x0",    scale = 1 })
 hl.monitor({ output = "",         mode = "preferred",     position = "auto",   scale = "auto" })   -- любой другой
 
@@ -31,7 +33,7 @@ hl.env("XDG_MENU_PREFIX", "arch-")
 for i = 1, 10 do
     hl.workspace_rule({
         workspace  = tostring(i),
-        monitor    = "DP-2",
+        monitor    = MAIN,
         persistent = false,
         default    = i == 1,
     })
